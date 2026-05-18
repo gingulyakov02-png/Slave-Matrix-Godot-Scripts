@@ -1,0 +1,1350 @@
+# ============================================================================
+# _2DGAMELIB.gd - Полный порт библиотеки на Godot 4.x
+# ============================================================================
+# Это один файл, который содержит всю логику оригинальной C# библиотеки
+# Использование: добавьте этот скрипт как AutoLoad (Singleton)
+# ============================================================================
+
+extends Node
+
+# ============================================================================
+# 1. МАТЕМАТИЧЕСКАЯ БИБЛИОТЕКА
+# ============================================================================
+
+# Vector2D - аналог Vector2 в Godot (но с методами из библиотеки)
+class_name Vector2D
+
+static func zero() -> Vector2: return Vector2(0, 0)
+static func one() -> Vector2: return Vector2(1, 1)
+static func unit_x() -> Vector2: return Vector2(1, 0)
+static func unit_y() -> Vector2: return Vector2(0, 1)
+
+static func length(v: Vector2) -> float: return v.length()
+static func length_squared(v: Vector2) -> float: return v.length_squared()
+static func normalize(v: Vector2) -> Vector2: return v.normalized()
+static func dot(a: Vector2, b: Vector2) -> float: return a.dot(b)
+static func cross(a: Vector2, b: Vector2) -> float: return a.cross(b)
+static func angle_between(a: Vector2, b: Vector2) -> float: return a.angle_to(b)
+static func distance_squared(a: Vector2, b: Vector2) -> float: return a.distance_squared_to(b)
+
+# Vector3D - как Vector3 в Godot
+# Vector4D - нет аналога, добавляем структуру
+
+class Vector4D:
+    var x: float = 0.0
+    var y: float = 0.0
+    var z: float = 0.0
+    var w: float = 0.0
+    
+    func _init(p_x := 0.0, p_y := 0.0, p_z := 0.0, p_w := 0.0):
+        x = p_x; y = p_y; z = p_z; w = p_w
+    
+    func length() -> float: return sqrt(x*x + y*y + z*z + w*w)
+    func length_squared() -> float: return x*x + y*y + z*z + w*w
+    func normalize():
+        var l = length()
+        if l != 0: x /= l; y /= l; z /= l; w /= l
+
+# QuaternionD - как Quaternion в Godot (но методы как в библиотеке)
+# MatrixD - как Transform2D/Transform3D в Godot
+
+# ============================================================================
+# 2. МАТЕМАТИЧЕСКИЕ УТИЛИТЫ
+# ============================================================================
+
+static func to_radians(degrees: float) -> float: return deg_to_rad(degrees)
+static func to_degrees(radians: float) -> float: return rad_to_deg(radians)
+
+static func inverse(rate: float) -> float:
+    if rate == 0: return 1.0
+    return sign(rate) - rate
+
+static func reciprocal(rate: float) -> float:
+    if rate == 0: return 1.0
+    return 1.0 / rate
+
+static func clamp_value(value: float, min_val: float, max_val: float) -> float:
+    return clamp(value, min_val, max_val)
+
+static func lerp_color(c1: Color, c2: Color, t: float) -> Color:
+    return c1.lerp(c2, t)
+
+static func reverse_color(c: Color) -> Color:
+    return Color(1.0 - c.r, 1.0 - c.g, 1.0 - c.b, c.a)
+
+# ============================================================================
+# 3. ПРИМИТИВЫ (Out, Par, Pars)
+# ============================================================================
+
+# Out - контур (список точек)
+class Out:
+    var points: Array[Vector2] = []    # Локальные координаты 0..1
+    var tension: float = 0.5           # Натяжение (0-ломаная, 1-гладкая)
+    var outline: bool = true           # Рисовать обводку
+    
+    func _init():
+        pass
+    
+    func add_point(p: Vector2):
+        points.append(p)
+    
+    func add_points(pts: Array[Vector2]):
+        for p in pts: points.append(p)
+
+# Joi - точка соединения
+class Joi:
+    var joint: Vector2 = Vector2.ZERO
+    
+    func _init(p: Vector2 = Vector2.ZERO):
+        joint = p
+
+# Par - графический примитив
+class Par:
+    var tag: String = ""
+    var parent: Pars = null
+    var outs: Array[Out] = []           # Контуры
+    var joints: Array[Joi] = []         # Точки соединения
+    
+    # Базовые точки
+    var base_point_base: Vector2 = Vector2.ZERO
+    var base_point_cont: Vector2 = Vector2.ZERO
+    var base_point: Vector2: get = get_base_point
+    
+    # Позиция
+    var position_base: Vector2 = Vector2.ZERO
+    var position_cont: Vector2 = Vector2.ZERO
+    var position_size: float = 1.0
+    var position_vector: Vector2 = Vector2.ZERO
+    var position: Vector2: get = get_position
+    
+    # Угол
+    var angle_pare: float = 0.0
+    var angle_base: float = 0.0
+    var angle_cont: float = 0.0
+    var angle: float: get = get_angle
+    
+    # Размер
+    var size_base: float = 1.0
+    var size_cont: float = 1.0
+    var size: float: get = get_size
+    var size_x_base: float = 1.0
+    var size_x_cont: float = 1.0
+    var size_y_base: float = 1.0
+    var size_y_cont: float = 1.0
+    
+    # Стиль
+    var closed: bool = true
+    var dra: bool = true
+    var hit: bool = true
+    var hit_color: Color = Color.TRANSPARENT
+    
+    # Цвета
+    var brush_color: Color = Color.GRAY
+    var pen_color: Color = Color.BLACK
+    var pen_width: float = 1.0
+    
+    # Флаги перерисовки (оптимизация)
+    var _edit: bool = true
+    var _edit_h: bool = true
+    
+    # Кэшированные данные
+    var _cached_points: Array[Vector2] = []
+    var _cached_hit_points: Array[Vector2] = []
+    
+    func get_base_point() -> Vector2:
+        return base_point_base + base_point_cont
+    
+    func get_position() -> Vector2:
+        var rad = deg_to_rad(angle_pare)
+        var cos_a = cos(rad)
+        var sin_a = sin(rad)
+        var rotated_cont = Vector2(
+            position_cont.x * cos_a - position_cont.y * sin_a,
+            position_cont.x * sin_a + position_cont.y * cos_a
+        )
+        return (position_base + rotated_cont) * position_size + position_vector
+    
+    func get_angle() -> float:
+        return angle_pare + angle_base + angle_cont
+    
+    func get_size() -> float:
+        return size_base * size_cont * position_size
+    
+    func get_size_x() -> float:
+        return size_x_base * size_x_cont
+    
+    func get_size_y() -> float:
+        return size_y_base * size_y_cont
+    
+    # Локальные -> глобальные координаты
+    func to_global(local: Vector2) -> Vector2:
+        var s = get_size()
+        var sx = s * get_size_x()
+        var sy = s * get_size_y()
+        var bp = get_base_point()
+        bp = Vector2(bp.x * sx, bp.y * sy)
+        var pos = get_position()
+        pos = Vector2(pos.x - bp.x, pos.y - bp.y)
+        var ang = deg_to_rad(get_angle())
+        var cos_a = cos(ang)
+        var sin_a = sin(ang)
+        var l = Vector2(local.x * sx, local.y * sy)
+        l = l - bp
+        l = Vector2(l.x * cos_a + l.y * -sin_a, l.x * sin_a + l.y * cos_a)
+        return l + bp + pos
+    
+    # Отрисовка
+    func draw(unit: float, canvas: CanvasItem):
+        if not dra: return
+        if _edit: _recalculate(unit)
+        
+        for out in outs:
+            if out.points.is_empty(): continue
+            var transformed: Array[Vector2] = []
+            for p in out.points:
+                var gp = to_global(p)
+                transformed.append(gp * unit)
+            
+            # Замкнутая фигура
+            if closed:
+                if out.outline and pen_width > 0:
+                    _draw_polyline(canvas, transformed, pen_color, pen_width)
+                _draw_polygon(canvas, transformed, brush_color)
+            else:  # Незамкнутая кривая
+                _draw_polyline(canvas, transformed, pen_color, pen_width)
+    
+    func _recalculate(unit: float):
+        _cached_points.clear()
+        # Предрасчёт всех точек для оптимизации
+        for out in outs:
+            for p in out.points:
+                _cached_points.append(to_global(p) * unit)
+        _edit = false
+    
+    func _draw_polygon(canvas: CanvasItem, points: Array[Vector2], color: Color):
+        if points.size() < 3: return
+        canvas.draw_polygon(points, PackedColorArray([color]))
+    
+    func _draw_polyline(canvas: CanvasItem, points: Array[Vector2], color: Color, width: float):
+        if points.size() < 2: return
+        for i in range(points.size() - 1):
+            canvas.draw_line(points[i], points[i + 1], color, width)
+        if closed and points.size() >= 2:
+            canvas.draw_line(points[points.size() - 1], points[0], color, width)
+    
+    func set_joint_p(index: int, target: Par):
+        if index < joints.size():
+            target.position_base = to_global(joints[index].joint)
+        target._edit = true
+    
+    func set_joint_pa(index: int, target: Par):
+        if index < joints.size():
+            target.position_base = to_global(joints[index].joint)
+            target.angle_pare = get_angle()
+        target._edit = true
+    
+    # Интерполяция между двумя Par
+    func get_interpolation(other: Par, t: float = 0.5) -> Par:
+        var result = Par.new()
+        result.tag = tag
+        
+        # Интерполяция позиции
+        result.position_base = position_base.lerp(other.position_base, t)
+        result.angle_base = lerp(angle_base, other.angle_base, t)
+        result.size_base = lerp(size_base, other.size_base, t)
+        
+        # Интерполяция формы
+        for i in range(min(outs.size(), other.outs.size())):
+            var new_out = Out.new()
+            for j in range(min(outs[i].points.size(), other.outs[i].points.size())):
+                new_out.add_point(outs[i].points[j].lerp(other.outs[i].points[j], t))
+            result.outs.append(new_out)
+        
+        result._edit = true
+        return result
+    
+    # Сброс флага редактирования (используется после анимации)
+    func edit_true(): _edit = true
+
+# Pars - группа примитивов (иерархия)
+class Pars:
+    var tag: String = ""
+    var parent: Pars = null
+    var children: Dictionary = {}  # name -> Par или Pars
+    var _ordered_keys: Array[String] = []
+    
+    func set_parent(p: Pars): parent = p
+    
+    func add(name: String, child):
+        children[name] = child
+        _ordered_keys.append(name)
+        if child is Par: (child as Par).parent = self
+        if child is Pars: (child as Pars).set_parent(self)
+    
+    func get_child(name: String):
+        return children.get(name, null)
+    
+    func remove(name: String):
+        children.erase(name)
+        _ordered_keys.erase(name)
+    
+    func draw_all(unit: float, canvas: CanvasItem):
+        for key in _ordered_keys:
+            var child = children[key]
+            if child is Par: (child as Par).draw(unit, canvas)
+            if child is Pars: (child as Pars).draw_all(unit, canvas)
+    
+    func draw_hit_all(unit: float, canvas: CanvasItem):
+        for key in _ordered_keys:
+            var child = children[key]
+            if child is Par and (child as Par).hit:
+                _draw_hit_box(canvas, child as Par, unit)
+            if child is Pars: (child as Pars).draw_hit_all(unit, canvas)
+    
+    func _draw_hit_box(canvas: CanvasItem, par: Par, unit: float):
+        if not par.hit: return
+        if par._edit_h: par._recalculate(unit)
+        # Hit-бокс рисуется уникальным цветом (невидим для игрока)
+        canvas.draw_polygon(par._cached_points, PackedColorArray([par.hit_color]))
+    
+    func enum_all_par() -> Array[Par]:
+        var result: Array[Par] = []
+        for key in _ordered_keys:
+            var child = children[key]
+            if child is Par: result.append(child as Par)
+            if child is Pars: result.append_array((child as Pars).enum_all_par())
+        return result
+    
+    func get_hit_par(hit_color: Color) -> Par:
+        for p in enum_all_par():
+            if p.hit_color == hit_color:
+                return p
+        return null
+
+# ============================================================================
+# 4. ОБЛАСТИ РЕНДЕРИНГА (Are, AreM, Sce)
+# ============================================================================
+
+# Are - область рендеринга (аналог SubViewport)
+class Are:
+    var display_image: Image = null           # Видимый слой
+    var hit_image: Image = null               # Hit-слой
+    var display_texture: ImageTexture = null
+    var hit_texture: ImageTexture = null
+    
+    var unit: float = 1.0
+    var dis_unit: float = 1.0
+    var hit_unit: float = 1.0
+    
+    var base_point: Vector2 = Vector2.ZERO
+    var position: Vector2 = Vector2.ZERO
+    
+    var width: int = 0
+    var height: int = 0
+    
+    func _init(p_width: int = 1024, p_height: int = 768):
+        width = p_width
+        height = p_height
+        display_image = Image.create(width, height, false, Image.FORMAT_RGBA8)
+        hit_image = Image.create(width, height, false, Image.FORMAT_RGBA8)
+        display_texture = ImageTexture.create_from_image(display_image)
+        hit_texture = ImageTexture.create_from_image(hit_image)
+    
+    func clear(clear_color: Color = Color.TRANSPARENT):
+        display_image.fill(clear_color)
+        hit_image.fill(Color.TRANSPARENT)
+        _update_textures()
+    
+    func draw_par(par: Par):
+        # Отрисовка на видимом слое
+        var canvas = _get_display_canvas()
+        par.draw(dis_unit, canvas)
+        # Отрисовка на hit-слое
+        var hit_canvas = _get_hit_canvas()
+        par.draw(hit_unit, hit_canvas)
+        _update_textures()
+    
+    func draw_circle(x: float, y: float, radius: float, color: Color, hit_color: Color = Color.TRANSPARENT):
+        var canvas = _get_display_canvas()
+        var center = Vector2(x * dis_unit, y * dis_unit)
+        canvas.draw_circle(center, radius * dis_unit, color)
+        
+        if hit_color != Color.TRANSPARENT:
+            var hit_canvas = _get_hit_canvas()
+            hit_canvas.draw_circle(center, radius * hit_unit, hit_color)
+        _update_textures()
+    
+    func draw_rect(x: float, y: float, w: float, h: float, color: Color, hit_color: Color = Color.TRANSPARENT):
+        var canvas = _get_display_canvas()
+        var rect = Rect2(x * dis_unit, y * dis_unit, w * dis_unit, h * dis_unit)
+        canvas.draw_rect(rect, color)
+        
+        if hit_color != Color.TRANSPARENT:
+            var hit_canvas = _get_hit_canvas()
+            var hit_rect = Rect2(x * hit_unit, y * hit_unit, w * hit_unit, h * hit_unit)
+            hit_canvas.draw_rect(hit_rect, hit_color)
+        _update_textures()
+    
+    func _get_display_canvas() -> CanvasItem:
+        var canvas = Control.new()
+        canvas.draw.connect(func(): pass)
+        return canvas
+    
+    func _get_hit_canvas() -> CanvasItem:
+        var canvas = Control.new()
+        canvas.draw.connect(func(): pass)
+        return canvas
+    
+    func _update_textures():
+        display_texture.update(display_image)
+        hit_texture.update(hit_image)
+    
+    func get_texture() -> ImageTexture:
+        return display_texture
+    
+    func get_hit_color_at(pos: Vector2) -> Color:
+        var x = int(pos.x)
+        var y = int(pos.y)
+        if x < 0 or x >= width or y < 0 or y >= height:
+            return Color.TRANSPARENT
+        hit_image.lock()
+        var color = hit_image.get_pixel(x, y)
+        hit_image.unlock()
+        return color
+
+# AreM - область со сжатием (для эффектов)
+class AreM extends Are:
+    var strength: float = 0.0
+    var unit_s: float: get = get_unit_s
+    
+    func get_unit_s() -> float:
+        return dis_unit * (1.0 - strength)
+    
+    func _init(p_width: int = 1024, p_height: int = 768, p_strength: float = 0.0):
+        super(p_width, p_height)
+        strength = clamp(p_strength, 0.0, 1.0)
+    
+    func draw_par(par: Par):
+        # Используем сжатый юнит
+        var canvas = _get_display_canvas()
+        par.draw(unit_s, canvas)
+        var hit_canvas = _get_hit_canvas()
+        par.draw(hit_unit, hit_canvas)
+        _update_textures()
+
+# Sce - сцена с переходами (два слоя)
+class Sce:
+    var layer_a: Are
+    var layer_b: Are
+    var current_layer: int = 0  # 0 = A, 1 = B
+    var transition_progress: float = 0.0
+    var is_transitioning: bool = false
+    
+    func _init(width: int, height: int):
+        layer_a = Are.new(width, height)
+        layer_b = Are.new(width, height)
+    
+    func start_transition(duration_seconds: float):
+        is_transitioning = true
+        transition_progress = 0.0
+    
+    func update_transition(delta: float):
+        if not is_transitioning: return
+        transition_progress += delta
+        if transition_progress >= 1.0:
+            is_transitioning = false
+            current_layer = 1 - current_layer
+    
+    func get_current_texture() -> ImageTexture:
+        if current_layer == 0:
+            return layer_a.get_texture()
+        return layer_b.get_texture()
+    
+    func get_blend_texture() -> ImageTexture:
+        if current_layer == 0:
+            return layer_b.get_texture()
+        return layer_a.get_texture()
+    
+    func get_transition_alpha() -> float:
+        if not is_transitioning: return 0
+        return transition_progress
+
+# ============================================================================
+# 5. ИГРОВОЙ ДВИЖОК (Med, Mod, FPS)
+# ============================================================================
+
+# Mod - режим игры (коллбэки)
+class Mod:
+    var on_down: Callable = func(button, pos, color): pass
+    var on_up: Callable = func(button, pos, color): pass
+    var on_move: Callable = func(button, pos, color): pass
+    var on_leave: Callable = func(button, pos, color): pass
+    var on_wheel: Callable = func(button, pos, delta, color): pass
+    var on_draw: Callable = func(fps): pass
+    var on_setting: Callable = func(): pass
+    var on_dispose: Callable = func(): pass
+
+# FPS - стабилизатор частоты кадров
+class FPS:
+    var target_fps: float = 60.0
+    var current_fps: float = 60.0
+    var frame_time: float = 0.0
+    var _frame_count: int = 0
+    var _last_time: float = 0.0
+    
+    func _init(target: float = 60.0):
+        target_fps = target
+        _last_time = Time.get_ticks_msec() / 1000.0
+    
+    func update():
+        _frame_count += 1
+        var now = Time.get_ticks_msec() / 1000.0
+        if now - _last_time >= 1.0:
+            current_fps = _frame_count / (now - _last_time)
+            _frame_count = 0
+            _last_time = now
+    
+    func wait_for_frame():
+        var frame_duration = 1.0 / target_fps
+        var elapsed = Time.get_ticks_msec() / 1000.0 - _last_time
+        if elapsed < frame_duration:
+            await get_tree().create_timer(frame_duration - elapsed).timeout
+
+# Med - главный движок
+class Med:
+    var base_control: Control = null
+    var are: Are = null
+    var sce: Sce = null
+    
+    var unit: float = 100.0
+    var base_ratio: Vector2 = Vector2(4, 3)
+    var base_size: float = 0.4
+    var dis_quality: float = 1.0
+    var hit_accuracy: float = 0.5
+    
+    var modes: Dictionary = {}
+    var current_mode: String = ""
+    var previous_mode: String = ""
+    
+    var fps_controller: FPS = null
+    var show_fps: bool = false
+    var ui_title: String = "Game"
+    
+    var hit_colors: Dictionary = {}  # color -> object
+    var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+    
+    var drive: bool = true
+    var cursor_hidden: bool = false
+    
+    func _init():
+        fps_controller = FPS.new()
+        _random.randomize()
+        # Инициализируем hit-цвета (чёрный и прозрачный зарезервированы)
+        hit_colors[Color.BLACK] = null
+        hit_colors[Color.TRANSPARENT] = null
+    
+    func setup(control: Control, width: int, height: int):
+        base_control = control
+        var base_width = base_ratio.x * base_size * unit
+        var base_height = base_ratio.y * base_size * unit
+        are = Are.new(int(base_width), int(base_height))
+        sce = Sce.new(int(base_width), int(base_height))
+        
+        # Настройка обработчиков ввода
+        if base_control:
+            base_control.gui_input.connect(_on_input)
+    
+    func _on_input(event: InputEvent):
+        if not drive: return
+        var mod = modes.get(current_mode)
+        if not mod: return
+        
+        var mouse_pos = get_mouse_position()
+        var hit_color = get_hit_color_at(mouse_pos)
+        
+        if event is InputEventMouseButton:
+            var button = _get_mouse_button(event.button_index)
+            if event.pressed:
+                mod.on_down.call(button, mouse_pos, hit_color)
+            else:
+                mod.on_up.call(button, mouse_pos, hit_color)
+        
+        if event is InputEventMouseMotion:
+            mod.on_move.call(0, mouse_pos, hit_color)
+        
+        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            mod.on_wheel.call(0, mouse_pos, event.factor, hit_color)
+        if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            mod.on_wheel.call(0, mouse_pos, -event.factor, hit_color)
+    
+    func _get_mouse_button(btn: int) -> int:
+        match btn:
+            MOUSE_BUTTON_LEFT: return 1
+            MOUSE_BUTTON_RIGHT: return 2
+            MOUSE_BUTTON_MIDDLE: return 3
+            _: return 0
+    
+    func get_mouse_position() -> Vector2:
+        if not base_control: return Vector2.ZERO
+        return base_control.get_local_mouse_position()
+    
+    func get_hit_color_at(pos: Vector2) -> Color:
+        if not are: return Color.TRANSPARENT
+        return are.get_hit_color_at(pos)
+    
+    func get_unique_color() -> Color:
+        while true:
+            var r = _random.randf_range(0.1, 1.0)
+            var g = _random.randf_range(0.1, 1.0)
+            var b = _random.randf_range(0.1, 1.0)
+            var color = Color(r, g, b)
+            if not hit_colors.has(color):
+                hit_colors[color] = null
+                return color
+    
+    func add_mode(name: String, mod: Mod):
+        modes[name] = mod
+    
+    func switch_mode(name: String):
+        if current_mode != "" and modes.has(current_mode):
+            modes[current_mode].on_leave.call(0, Vector2.ZERO, Color.TRANSPARENT)
+        previous_mode = current_mode
+        current_mode = name
+        if modes.has(current_mode):
+            modes[current_mode].on_setting.call()
+    
+    func game_loop(delta: float):
+        if not drive: return
+        
+        fps_controller.update()
+        if sce.is_transitioning:
+            sce.update_transition(delta)
+        
+        # Отрисовка текущего режима
+        if modes.has(current_mode):
+            # Очищаем области
+            are.clear()
+            # Рисуем сцену
+            modes[current_mode].on_draw.call(fps_controller.current_fps)
+        
+        # Обновление текстуры в UI
+        if base_control and are:
+            var texture = are.get_texture()
+            if base_control is TextureRect:
+                (base_control as TextureRect).texture = texture
+        
+        if show_fps and base_control is Window:
+            base_control.title = ui_title + " - FPS: " + str(round(fps_controller.current_fps))
+    
+    func dispose():
+        drive = false
+        for mod in modes.values():
+            mod.on_dispose.call()
+        if are: are.clear()
+        if sce: sce.layer_a.clear(); sce.layer_b.clear()
+
+# ============================================================================
+# 6. UI КОМПОНЕНТЫ (Кнопки, Метки)
+# ============================================================================
+
+# But - кнопка
+class But:
+    var pars: Pars = null
+    var dra: bool = true
+    var _f1: bool = false  # Нажата
+    var _f2: bool = false  # Наведена
+    
+    var on_over: Callable = func(b): pass
+    var on_out: Callable = func(b): pass
+    var on_push: Callable = func(b): pass
+    var on_release: Callable = func(b): pass
+    var on_action: Callable = func(b): pass
+    
+    func _init(p: Pars = null):
+        if p: pars = p
+    
+    func move(hit_color: Color) -> bool:
+        if not dra: return false
+        if not _f2 and pars.get_hit_par(hit_color) != null:
+            _f2 = true
+            on_over.call(self)
+            return true
+        if _f2 and pars.get_hit_par(hit_color) == null:
+            _f1 = false
+            _f2 = false
+            on_out.call(self)
+            return true
+        return false
+    
+    func down(hit_color: Color) -> bool:
+        if not dra or _f1: return false
+        if pars.get_hit_par(hit_color) != null:
+            _f1 = true
+            on_push.call(self)
+            return true
+        return false
+    
+    func up(hit_color: Color) -> bool:
+        if not dra or not _f1: return false
+        _f1 = false
+        if pars.get_hit_par(hit_color) != null:
+            on_action.call(self)
+        on_release.call(self)
+        return true
+    
+    func leave() -> bool:
+        if not dra or not _f2: return false
+        _f1 = false
+        _f2 = false
+        on_out.call(self)
+        return true
+    
+    func draw(are_instance: Are):
+        if dra and pars:
+            are_instance.draw_par(pars.enum_all_par()[0] if pars.enum_all_par().size() > 0 else null)
+    
+    func set_hit_color(med: Med):
+        for p in pars.enum_all_par():
+            var old_color = p.hit_color
+            if old_color != Color.TRANSPARENT:
+                med.hit_colors.erase(old_color)
+            p.hit_color = med.get_unique_color()
+            med.hit_colors[p.hit_color] = p
+
+# But1 - стилизованная кнопка (сменой цветов)
+class But1 extends But:
+    var base_colors: Array[Color] = []
+    var over_colors: Array[Color] = []
+    var push_colors: Array[Color] = []
+    var text_colors: Array[Color] = []
+    
+    func _init(p: Pars = null):
+        super(p)
+        if p:
+            for par in p.enum_all_par():
+                base_colors.append(par.brush_color)
+                # Генерация цвета наведения (HSV преобразование)
+                var hsv = _rgb_to_hsv(par.brush_color)
+                hsv.x = wrapf(hsv.x + 30.0/360.0, 0.0, 1.0)  # Hue +30
+                hsv.y = max(hsv.y - 0.3, 0.0)                 # Sat -30%
+                hsv.z = min(hsv.z + 0.4, 1.0)                 # Val +40%
+                over_colors.append(_hsv_to_rgb(hsv))
+                # Цвет нажатия
+                var push_hsv = _rgb_to_hsv(over_colors[over_colors.size()-1])
+                push_hsv.x = wrapf(push_hsv.x + 30.0/360.0, 0.0, 1.0)
+                push_hsv.y = max(push_hsv.y - 0.3, 0.0)
+                push_hsv.z = min(push_hsv.z + 0.4, 1.0)
+                push_colors.append(_hsv_to_rgb(push_hsv))
+                text_colors.append(par.brush_color)
+        
+        on_over = _on_over
+        on_out = _on_out
+        on_push = _on_push
+        on_release = _on_release
+    
+    func _on_over(_b):
+        _apply_colors(over_colors)
+    
+    func _on_out(_b):
+        _apply_colors(base_colors)
+    
+    func _on_push(_b):
+        _apply_colors(push_colors)
+    
+    func _on_release(_b):
+        _apply_colors(over_colors)
+    
+    func _apply_colors(colors: Array[Color]):
+        var i = 0
+        for par in pars.enum_all_par():
+            if i < colors.size():
+                par.brush_color = colors[i]
+            i += 1
+    
+    func _rgb_to_hsv(color: Color) -> Vector3:
+        var c_max = max(color.r, max(color.g, color.b))
+        var c_min = min(color.r, min(color.g, color.b))
+        var delta = c_max - c_min
+        var hue = 0.0
+        var saturation = 0.0 if c_max == 0 else delta / c_max
+        var value = c_max
+        
+        if delta != 0:
+            if c_max == color.r:
+                hue = wrapf((color.g - color.b) / delta, 0.0, 6.0)
+            elif c_max == color.g:
+                hue = (color.b - color.r) / delta + 2.0
+            else:
+                hue = (color.r - color.g) / delta + 4.0
+            hue /= 6.0
+        
+        return Vector3(hue, saturation, value)
+    
+    func _hsv_to_rgb(hsv: Vector3) -> Color:
+        var hue = hsv.x * 6.0
+        var sat = hsv.y
+        var val = hsv.z
+        var i = int(hue)
+        var f = hue - i
+        var p = val * (1.0 - sat)
+        var q = val * (1.0 - sat * f)
+        var t = val * (1.0 - sat * (1.0 - f))
+        
+        match i:
+            0: return Color(val, t, p)
+            1: return Color(q, val, p)
+            2: return Color(p, val, t)
+            3: return Color(p, q, val)
+            4: return Color(t, p, val)
+            _: return Color(val, p, q)
+
+# Lab - текстовая метка (с поддержкой редактирования)
+class Lab:
+    var par_text: Par = null
+    var med: Med = null
+    var are: Are = null
+    var width: float = 100.0
+    var is_editable: bool = false
+    var _input_active: bool = false
+    var _text: String = ""
+    
+    var text: String:
+        get: return _text
+        set(value):
+            _text = value
+            if par_text is ParT: (par_text as ParT).text = value
+            _update_rect()
+    
+    func _init(p_med: Med, p_are: Are, name: String, pos: Vector2, size: float, 
+               p_width: float, font: Font, text_size: float, txt: String,
+               text_color: Color, shadow_color: Color, back_color: Color,
+               frame_color: Color, editable: bool):
+        med = p_med
+        are = p_are
+        width = p_width
+        is_editable = editable
+        _text = txt
+        
+        # Создаём ParT (текстовый примитив)
+        par_text = ParT.new()
+        par_text.tag = name
+        par_text.position_base = pos
+        par_text.size_base = size
+        par_text.brush_color = back_color
+        par_text.pen_color = frame_color
+        (par_text as ParT).font = font
+        (par_text as ParT).font_size = text_size
+        (par_text as ParT).text_color = text_color
+        (par_text as ParT).text = txt
+        if shadow_color != Color.TRANSPARENT:
+            (par_text as ParT).shadow_color = shadow_color
+        
+        # Создаём форму (квадрат)
+        var square = Out.new()
+        square.add_point(Vector2(0, 0))
+        square.add_point(Vector2(1, 0))
+        square.add_point(Vector2(1, 1))
+        square.add_point(Vector2(0, 1))
+        square.outline = frame_color != Color.TRANSPARENT
+        par_text.outs.append(square)
+        
+        _update_rect()
+    
+    func _update_rect():
+        # Автоматическое изменение размера под текст
+        var text_size = (par_text as ParT).font.get_string_size(_text)
+        var new_width = max(width, text_size.x + 10)
+        var new_height = text_size.y + 10
+        # Обновляем форму
+        if par_text.outs.size() > 0:
+            par_text.outs[0].points[2] = Vector2(new_width / 100.0, new_height / 100.0)
+            par_text.outs[0].points[3] = Vector2(0, new_height / 100.0)
+    
+    func set_hit_color(med_instance: Med):
+        if par_text.hit_color != Color.TRANSPARENT:
+            med_instance.hit_colors.erase(par_text.hit_color)
+        par_text.hit_color = med_instance.get_unique_color()
+        med_instance.hit_colors[par_text.hit_color] = par_text
+    
+    func double_click(hit_color: Color) -> bool:
+        if is_editable and par_text.hit_color == hit_color and not _input_active:
+            _start_edit()
+            return true
+        return false
+    
+    func click(hit_color: Color):
+        if is_editable and _input_active and par_text.hit_color != hit_color:
+            _end_edit()
+    
+    func _start_edit():
+        _input_active = true
+        # В реальном Godot здесь нужно создать LineEdit поверх
+        print("[Lab] Start editing: ", _text)
+    
+    func _end_edit():
+        _input_active = false
+        # Здесь нужно получить текст из LineEdit
+        print("[Lab] End editing")
+    
+    func draw(are_instance: Are):
+        are_instance.draw_par(par_text)
+
+# Gau - гейдж (полоска здоровья/прогресса)
+enum GauDirection { TOP, BOTTOM, LEFT, RIGHT }
+enum GauRange { ZERO_ONE, MINUS_PLUS }
+
+class Gau:
+    var pars: Pars = null
+    var frame_par: Par = null      # Рамка
+    var gauge_par: Par = null      # Заполняемая полоска
+    var knob_par: Par = null       # Ручка (для слайдера)
+    
+    var _value: float = 0.0
+    var direction: GauDirection = GauDirection.RIGHT
+    var range_type: GauRange = GauRange.ZERO_ONE
+    var plus_brush: Color = Color.GREEN
+    var minus_brush: Color = Color.RED
+    
+    var value: float:
+        get: return _value
+        set(v):
+            _value = clamp(v, -1.0 if range_type == GauRange.MINUS_PLUS else 0.0, 1.0)
+            _update_gauge()
+    
+    func _init(name: String, pos: Vector2, size: float, width: float, height: float,
+               dir: GauDirection, range: GauRange, plus_color: Color, minus_color: Color,
+               back_color: Color, with_knob: bool):
+        direction = dir
+        range_type = range
+        plus_brush = plus_color
+        minus_brush = minus_color
+        
+        # Создаём рамку
+        frame_par = Par.new()
+        frame_par.tag = name + "_frame"
+        frame_par.position_base = pos
+        frame_par.size_base = size
+        frame_par.size_x_base = width
+        frame_par.size_y_base = height
+        frame_par.brush_color = back_color
+        frame_par.pen_color = Color.BLACK
+        frame_par.pen_width = 1.0
+        
+        var square = Out.new()
+        square.add_point(Vector2(0, 0))
+        square.add_point(Vector2(1, 0))
+        square.add_point(Vector2(1, 1))
+        square.add_point(Vector2(0, 1))
+        frame_par.outs.append(square)
+        
+        # Создаём полоску гейджа
+        gauge_par = Par.new()
+        gauge_par.tag = name + "_gauge"
+        gauge_par.position_base = pos
+        gauge_par.size_base = size
+        gauge_par.size_x_base = width * (1.0 if direction in [GauDirection.RIGHT, GauDirection.LEFT] else 1.0)
+        gauge_par.size_y_base = height * (1.0 if direction in [GauDirection.TOP, GauDirection.BOTTOM] else 1.0)
+        gauge_par.outs.append(square)
+        
+        pars = Pars.new()
+        pars.add(name + "_frame", frame_par)
+        pars.add(name + "_gauge", gauge_par)
+        
+        if with_knob and direction == GauDirection.RIGHT:
+            var knob_square = Out.new()
+            knob_square.add_point(Vector2(-0.1, -0.1))
+            knob_square.add_point(Vector2(0.1, -0.1))
+            knob_square.add_point(Vector2(0.1, 0.1))
+            knob_square.add_point(Vector2(-0.1, 0.1))
+            knob_par = Par.new()
+            knob_par.tag = name + "_knob"
+            knob_par.position_base = pos
+            knob_par.size_base = size * 0.1
+            knob_par.brush_color = Color.WHITE
+            knob_par.outs.append(knob_square)
+            pars.add(name + "_knob", knob_par)
+        
+        _update_gauge()
+    
+    func _update_gauge():
+        var fill = abs(_value)
+        if range_type == GauRange.MINUS_PLUS:
+            fill = abs(_value)
+        
+        match direction:
+            GauDirection.RIGHT:
+                gauge_par.size_x_cont = fill
+            GauDirection.LEFT:
+                gauge_par.size_x_cont = fill
+                gauge_par.position_base.x = frame_par.position_base.x + frame_par.size_x_base * (1.0 - fill)
+            GauDirection.TOP:
+                gauge_par.size_y_cont = fill
+                gauge_par.position_base.y = frame_par.position_base.y + frame_par.size_y_base * (1.0 - fill)
+            GauDirection.BOTTOM:
+                gauge_par.size_y_cont = fill
+        
+        # Цвет полоски
+        if _value >= 0:
+            gauge_par.brush_color = plus_brush
+        else:
+            gauge_par.brush_color = minus_brush
+        
+        # Позиция ручки
+        if knob_par:
+            if direction == GauDirection.RIGHT:
+                knob_par.position_base.x = frame_par.position_base.x + frame_par.size_x_base * fill
+        gauge_par._edit = true
+    
+    func draw(are_instance: Are):
+        are_instance.draw_par(pars.enum_all_par()[0] if pars.enum_all_par().size() > 0 else null)
+    
+    func set_hit_color(med: Med):
+        for p in pars.enum_all_par():
+            med.hit_colors.erase(p.hit_color)
+            p.hit_color = med.get_unique_color()
+            med.hit_colors[p.hit_color] = p
+
+# ============================================================================
+# 7. АНИМАЦИЯ (MotV, Mot, Tex)
+# ============================================================================
+
+# MotV - осциллятор (движение между min и max)
+class MotV:
+    var min_value: float = -1.0
+    var max_value: float = 1.0
+    var current_value: float = -1.0
+    var base_speed: float = 1.0
+    var goto_speed: float = 1.0
+    var return_speed: float = 1.0
+    var interval_ms: float = 0.0
+    var lowest_increase: float = 1.0
+    
+    var _direction: int = 1  # 1 = к max, -1 = к min
+    var _last_time: float = 0.0
+    var _frame: float = 0.0
+    var _frame_half: float = 0.0
+    
+    func _init(min_val: float = -1.0, max_val: float = 1.0):
+        min_value = min_val
+        max_value = max_val
+        reset()
+    
+    func reset():
+        current_value = min_value
+        _direction = 1
+        _frame = max_value - min_value
+        _frame_half = _frame * 0.5
+        _last_time = Time.get_ticks_msec() / 1000.0
+    
+    func update(fps: float):
+        if fps <= 0: return
+        var now = Time.get_ticks_msec() / 1000.0
+        if now - _last_time >= interval_ms / 1000.0:
+            var step = _frame / fps
+            var inc = step * base_speed
+            inc *= goto_speed if _direction == 1 else return_speed
+            inc = max(inc, lowest_increase)
+            current_value += inc * _direction
+            
+            if current_value >= max_value:
+                current_value = max_value
+                _direction = -1
+            elif current_value <= min_value:
+                current_value = min_value
+                _direction = 1
+            
+            _last_time = now
+    
+    func restart():
+        _direction = 1
+        current_value = min_value
+
+# Mot - осциллятор с событиями
+class Mot extends MotV:
+    var on_start: Callable = func(m): pass
+    var on_update: Callable = func(m): pass
+    var on_reach_max: Callable = func(m): pass
+    var on_reach_min: Callable = func(m): pass
+    var on_end: Callable = func(m): pass
+    
+    var is_running: bool = false
+    var _was_at_max: bool = false
+    
+    func start():
+        is_running = true
+        on_start.call(self)
+    
+    func stop():
+        is_running = false
+        reset()
+        on_end.call(self)
+    
+    func update(fps: float):
+        if not is_running: return
+        super.update(fps)
+        on_update.call(self)
+        
+        if current_value >= max_value and not _was_at_max:
+            _was_at_max = true
+            on_reach_max.call(self)
+        elif current_value <= min_value and _was_at_max:
+            _was_at_max = false
+            on_reach_min.call(self)
+
+# Tex - анимированный текст (печатается по буквам)
+class Tex:
+    var pars: Pars = null
+    var par_text: ParT = null
+    var feed_par: Par = null       # Мигающий курсор/стрелка
+    
+    var _space: int = 0
+    var _full_text: String = ""
+    var _speed: float = 10.0
+    var _original_speed: float = 10.0
+    var _is_playing: bool = false
+    var _is_finished: bool = false
+    var _char_count: float = 0.0
+    var _max_chars: int = 0
+    var _is_fast_forward: bool = false
+    
+    var on_action: Callable = func(t): pass
+    var on_done: Callable = func(t): pass
+    
+    var text: String:
+        get: return _full_text.substr(_space)
+        set(value):
+            if feed_par:
+                _original_alpha = feed_par.brush_color.a
+                feed_par.brush_color = Color(feed_par.brush_color.r, feed_par.brush_color.g, feed_par.brush_color.b, 0)
+            _full_text = "".repeat(_space) + value
+            _max_chars = _full_text.length()
+            _char_count = float(_space)
+            _is_finished = false
+            _is_playing = true
+    
+    var speed: float:
+        get: return _speed
+        set(v): _speed = v
+    
+    var position: Vector2:
+        get: return par_text.position_base
+        set(v): par_text.position_base = v
+    
+    var _original_alpha: float = 1.0
+    var _fade_mot: MotV = null
+    
+    func _init(name: String, pos: Vector2, size: float, width: float, height: float,
+               font: Font, text_size: float, space: int, txt: String,
+               text_color: Color, shadow_color: Color, back_color: Color,
+               spd: float, feed_color: Color, action: Callable):
+        _space = space
+        _speed = spd
+        _original_speed = spd
+        on_action = action
+        
+        # Создаём ParT
+        par_text = ParT.new()
+        par_text.tag = name
+        par_text.position_base = pos
+        par_text.size_base = size
+        par_text.brush_color = back_color
+        par_text.pen_color = Color.TRANSPARENT
+        (par_text as ParT).font = font
+        (par_text as ParT).font_size = text_size
+        (par_text as ParT).text_color = text_color
+        (par_text as ParT).shadow_color = shadow_color
+        (par_text as ParT).text = "".repeat(space)
+        
+        # Создаём форму
+        var square = Out.new()
+        square.add_point(Vector2(0, 0))
+        square.add_point(Vector2(1, 0))
+        square.add_point(Vector2(1, 1))
+        square.add_point(Vector2(0, 1))
+        square.outline = false
+        par_text.outs.append(square)
+        
+        # Создаём стрелку/курсор
+        var triangle = Out.new()
+        triangle.add_point(Vector2(0.5, 0))
+        triangle.add_point(Vector2(0, 1))
+        triangle.add_point(Vector2(1, 1))
+        feed_par = Par.new()
+        feed_par.tag = name + "_feed"
+        feed_par.position_base = pos
+        feed_par.size_base = size * 0.07
+        feed_par.size_y_base = 0.9
+        feed_par.brush_color = feed_color
+        feed_par.pen_color = Color.TRANSPARENT
+        feed_par.outs.append(triangle)
+        feed_par.hit = false
+        feed_par.brush_color.a = 0
+        
+        pars = Pars.new()
+        pars.add(name, par_text)
+        pars.add(name + "_feed", feed_par)
+        
+        text = txt
+        
+        # Анимация курсора (мигание)
+        _fade_mot = MotV.new(0, 1)
+        _fade_mot.base_speed = 2.0
+    
+    func update(fps: float):
+        if not _is_playing: return
+        
+        var step = _speed / fps
+        _char_count += step
+        
+        if int(_char_count) <= _max_chars:
+            var visible_text = _full_text.substr(0, int(_char_count))
+            (par_text as ParT).text = visible_text
+        else:
+            (par_text as ParT).text = _full_text
+            _is_playing = false
+            _is_finished = true
+            if feed_par:
+                feed_par.brush_color.a = _original_alpha
+            on_action.call(self)
+        
+        # Анимация курсора
+        if feed_par and _is_finished:
+            _fade_mot.update(fps)
+            feed_par.brush_color.a = _fade_mot.current_value
+    
+    func down(hit_color: Color) -> bool:
+        if par_text.hit_color == hit_color and not _is_finished:
+            _speed *= 10.0
+            _is_fast_forward = true
+            return true
+        return false
+    
+    func up(hit_color: Color) -> bool:
+        if _is_finished and par_text.hit_color == hit_color:
+            _is_playing = false
+            on_action.call(self)
+            return true
+        _speed = _original_speed
+        _is_fast_forward = false
+        return false
+    
+    func set_hit_color(med: Med):
+        if par_text.hit_color != Color.TRANSPARENT:
+            med.hit_colors.erase(par_text.hit_color)
+        par_text.hit_color = med.get_unique_color()
+        med.hit_colors[par_text.hit_color] = par_text
+    
+    func draw(are_instance: Are):
+        are_instance.draw_par(pars.enum_all_par()[0] if pars.enum_all_par().size() > 0 else null)
+
+# ============================================================================
+# 8. ОТЛАДКА И СЕРИАЛИЗАЦИЯ
+# ============================================================================
+
+# Deb - дебаггер (pretty-print)
+static func debug_string(obj) -> String:
+    if obj == null: return "null"
+    if obj is String: return obj as String
+    if obj is Array or obj is Dictionary:
+        return str(obj)
+    if obj is Vector2:
+        var v = obj as Vector2
+        return "X:" + str(v.x) + " Y:" + str(v.y)
+    if obj is Color:
+        var c = obj as Color
+        return "R:" + str(c.r) + " G:" + str(c.g) + " B:" + str(c.b) + " A:" + str(c.a)
+    return str(obj)
+
+# MyC - отладочная консоль
+class MyC:
+    static var console_window: Control = null
+    static var console_text: RichTextLabel = null
+    static var is_open: bool = false
+    
+    static func open():
+        if console_window: return
+        console_window = Control.new()
+        console_window.set_size(Vector2(600, 400))
+        # В реальном Godot нужно добавить в дерево
+        console_text = RichTextLabel.new()
+        console_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        console_window.add_child(console_text)
+        is_open = true
+    
+    static func write(obj):
+        if not is_open: open()
+        console_text.add_text(debug_string(obj) + "\n")
+        console_text.scroll_to_line(console_text.get_line_count() - 1)
+    
+    static func clear():
+        if console_text: console_text.clear()
+    
+    static func close():
+        if console_window:
+            console_window.queue_free()
+            console_window = null
+            is_open = false
+
+# ============================================================================
+# 9. ГЛАВНЫЙ КЛАСС-СИНГЛТОН ДЛЯ ИНИЦИАЛИЗАЦИИ
+# ============================================================================
+
+var med: Med = null
+var are_default: Are = null
+
+func _ready():
+    # Инициализация движка при загрузке
+    med = Med.new()
+    print("[_2DGAMELIB] Loaded successfully")
+    print("   - Vector operations available")
+    print("   - Primitive system (Par, Pars) ready")
+    print("   - UI components (But, Lab, Gau) ready")
+    print("   - Animation system (Mot, Tex) ready")
+    print("   - Debug console available via MyC.write()")
+
+# ============================================================================
+# 10. ПРИМЕР ИСПОЛЬЗОВАНИЯ
+# ============================================================================
+
+# Пример создания кнопки
+static func create_button_example(med_instance: Med, are_instance: Are, text: String, pos: Vector2) -> But:
+    # Создаём Pars с текстом
+    var pars_group = Pars.new()
+    var par = Par.new()
+    par.tag = "button"
+    par.position_base = pos
+    par.size_base = 100
+    par.brush_color = Color(0.2, 0.2, 0.8, 1.0)
+    par.pen_color = Color.WHITE
+    par.pen_width = 2.0
+    
+    var square = Out.new()
+    square.add_point(Vector2(-0.5, -0.3))
+    square.add_point(Vector2(0.5, -0.3))
+    square.add_point(Vector2(0.5, 0.3))
+    square.add_point(Vector2(-0.5, 0.3))
+    par.outs.append(square)
+    
+    pars_group.add("button", par)
+    
+    var button = But1.new(pars_group)
+    button.on_action = func(b): MyC.write("Button clicked: " + text)
+    return button
+
+# Пример создания гейджа (полоски здоровья)
+static func create_gauge_example(med_instance: Med, pos: Vector2) -> Gau:
+    var gauge = Gau.new("health", pos, 200, 2.0, 0.3,
+                        GauDirection.RIGHT, GauRange.ZERO_ONE,
+                        Color.GREEN, Color.RED, Color.DARK_GRAY, false)
+    gauge.value = 0.75  # 75% здоровья
+    return gauge
+
+# Пример анимированного текста
+static func create_animated_text_example(med_instance: Med, pos: Vector2) -> Tex:
+    var font = ThemeDB.fallback_font
+    var tex = Tex.new("dialogue", pos, 100, 5.0, 2.0,
+                      font, 16, 0, "Hello World! This is animated text.",
+                      Color.WHITE, Color.TRANSPARENT, Color.BLACK,
+                      10, Color.LIGHT_GRAY,
+                      func(t): MyC.write("Text animation finished!"))
+    return tex

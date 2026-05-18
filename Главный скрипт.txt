@@ -1,0 +1,43 @@
+extends Control
+
+var med: Med
+var are: Are
+var button: But
+var health_gauge: Gau
+var dialogue: Tex
+
+func _ready():
+    # Создаём Med
+    med = _2DGAMELIB.med
+    med.setup($GameView, 1024, 768)
+    med.show_fps = true
+    med.ui_title = "My Godot Game"
+    
+    # Создаём Are для рендеринга
+    are = Are.new(1024, 768)
+    
+    # Создаём кнопку
+    button = _2DGAMELIB.create_button_example(med, are, "Start Game", Vector2(512, 400))
+    button.set_hit_color(med)
+    
+    # Создаём гейдж
+    health_gauge = _2DGAMELIB.create_gauge_example(med, Vector2(100, 100))
+    health_gauge.set_hit_color(med)
+    
+    # Создаём анимированный текст
+    dialogue = _2DGAMELIB.create_animated_text_example(med, Vector2(512, 300))
+    dialogue.set_hit_color(med)
+    
+    # Регистрируем режим игры
+    var game_mode = Mod.new()
+    game_mode.on_draw = func(fps):
+        are.clear(Color(0.1, 0.1, 0.2))
+        button.draw(are)
+        health_gauge.draw(are)
+        dialogue.update(fps)
+        dialogue.draw(are)
+    med.add_mode("game", game_mode)
+    med.switch_mode("game")
+
+func _process(delta):
+    med.game_loop(delta)

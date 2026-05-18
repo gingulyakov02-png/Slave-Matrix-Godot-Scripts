@@ -1,0 +1,2078 @@
+================================================================================
+                    _2DGAMELIB - ПОЛНАЯ АРХИТЕКТУРНАЯ СПЕЦИФИКАЦИЯ
+================================================================================
+Версия: 1.0
+Язык: C#
+Назначение: 2D/2.5D игровой движок с гибридным рендерингом Windows Forms + WPF
+
+================================================================================
+ОГЛАВЛЕНИЕ
+================================================================================
+
+Часть 1: Математическая библиотека
+   1.1 Vector2D.cs
+   1.2 Vector3D.cs
+   1.3 Vector4D.cs
+   1.4 QuaternionD.cs
+   1.5 MatrixD.cs
+   1.6 Mat.cs (Матричные трансформации)
+   1.7 Vec.cs (Векторные операции)
+   1.8 Ma.cs, Rat.cs, Per.cs, Rou.cs (Математические утилиты)
+
+Часть 2: Базовая векторная графика
+   2.1 Out.cs (Контур)
+   2.2 Shas.cs (Библиотека форм)
+   2.3 Joi.cs (Точка соединения)
+
+Часть 3: Система примитивов
+   3.1 Par.cs (Графический примитив)
+   3.2 ParT.cs (Текстовый примитив)
+   3.3 Pars.cs (Группа примитивов)
+   3.4 Rec.cs (Прямоугольник/область)
+
+Часть 4: Области рендеринга
+   4.1 Are.cs (Область рендеринга)
+   4.2 AreM.cs (Область со сжатием)
+   4.3 Sce.cs (Сцена с переходами)
+
+Часть 5: Игровой движок
+   5.1 Med.cs (Главный движок)
+   5.2 Mod.cs (Режим игры)
+   5.3 FPS.cs (Управление частотой кадров)
+   5.4 WPFImage.cs (Гибридный рендеринг)
+
+Часть 6: UI Компоненты
+   6.1 But.cs (Кнопка)
+   6.2 But1.cs (Стилизованная кнопка)
+   6.3 Buts.cs (Коллекция кнопок)
+   6.4 Lab.cs (Текстовая метка)
+   6.5 Gau.cs (Гейдж/индикатор)
+   6.6 Swi.cs (Переключатель)
+
+Часть 7: Анимация
+   7.1 MotV.cs (Осциллятор)
+   7.2 Mot.cs (Осциллятор с событиями)
+   7.3 Tex.cs (Анимированный текст)
+
+Часть 8: Система соединений (скелетная анимация)
+   8.1 Joint.cs, Joints.cs
+   8.2 Join.cs (Поиск соединений)
+
+Часть 9: Сериализация и данные
+   9.1 Ser.cs (Сериализация)
+   9.2 Obj.cs (Корневой объект сцены)
+   9.3 Dif.cs (Кадр/слой)
+   9.4 Difs.cs (Коллекция кадров)
+   9.5 Enc.cs (Шифрование)
+   9.6 Com.cs (Сжатие)
+
+Часть 10: Утилиты
+   10.1 Oth.cs (Общие утилиты)
+   10.2 XS.cs (Генератор случайных чисел)
+   10.3 HSV.cs (Цветовое пространство)
+   10.4 Con.cs (Конвертация типов)
+   10.5 Esc.cs (Экранирование строк)
+   10.6 Text.cs (Работа с файлами)
+
+Часть 11: Редактор текста
+   11.1 TextLine.cs
+   11.2 FindDialog.cs
+   11.3 RichTextBoxEx.cs
+
+Часть 12: Отладка
+   12.1 MyC.cs (Отладочная консоль)
+   12.2 Deb.cs (Pretty printer)
+
+Часть 13: Вспомогательные классы
+   13.1 OrderedDictionary.cs
+   13.2 ConstProp.cs
+   13.3 ConV.cs
+   13.4 V2n.cs
+   13.5 SoundPlayer.cs, SoundPlayer2.cs
+
+Часть 14: Главное окно
+   14.1 UI.cs
+
+Часть 15: Конфигурация
+   15.1 Config.ini
+
+================================================================================
+ЧАСТЬ 1: МАТЕМАТИЧЕСКАЯ БИБЛИОТЕКА
+================================================================================
+
+------------------------------ 1.1 Vector2D.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public struct Vector2D
+    {
+        public double X;
+        public double Y;
+
+        public Vector2D(double value);
+        public Vector2D(int x, int y);
+        public Vector2D(float x, float y);
+        public Vector2D(double x, double y);
+
+        public double this[int index] { get; set; }
+
+        public double Length() => Math.Sqrt(X * X + Y * Y);
+        public double LengthSquared() => X * X + Y * Y;
+        public void Normalize();
+
+        public static Vector2D operator +(Vector2D a, Vector2D b);
+        public static Vector2D operator -(Vector2D a, Vector2D b);
+        public static Vector2D operator -(Vector2D v);
+        public static Vector2D operator *(Vector2D v, double s);
+        public static Vector2D operator *(double s, Vector2D v);
+        public static Vector2D operator /(Vector2D v, double s);
+        public static bool operator ==(Vector2D a, Vector2D b);
+        public static bool operator !=(Vector2D a, Vector2D b);
+
+        public override string ToString();
+        public override bool Equals(object obj);
+        public override int GetHashCode();
+    }
+}
+
+------------------------------ 1.2 Vector3D.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public struct Vector3D
+    {
+        public double X, Y, Z;
+
+        public Vector3D(double value);
+        public Vector3D(Vector2D v, double z);
+        public Vector3D(double x, double y, double z);
+
+        public double this[int index] { get; set; }
+
+        public double Length();
+        public double LengthSquared();
+        public void Normalize();
+
+        public static Vector3D operator +(Vector3D a, Vector3D b);
+        public static Vector3D operator -(Vector3D a, Vector3D b);
+        public static Vector3D operator -(Vector3D v);
+        public static Vector3D operator *(Vector3D v, double s);
+        public static Vector3D operator *(double s, Vector3D v);
+        public static Vector3D operator /(Vector3D v, double s);
+        public static bool operator ==(Vector3D a, Vector3D b);
+        public static bool operator !=(Vector3D a, Vector3D b);
+    }
+}
+
+------------------------------ 1.3 Vector4D.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public struct Vector4D
+    {
+        public double X, Y, Z, W;
+
+        public Vector4D(double value);
+        public Vector4D(Vector2D v, double z, double w);
+        public Vector4D(Vector3D v, double w);
+        public Vector4D(double x, double y, double z, double w);
+
+        public double this[int index] { get; set; }
+
+        public double Length();
+        public double LengthSquared();
+        public void Normalize();
+
+        public static Vector4D operator +(Vector4D a, Vector4D b);
+        public static Vector4D operator -(Vector4D a, Vector4D b);
+        public static Vector4D operator -(Vector4D v);
+        public static Vector4D operator *(Vector4D v, double s);
+        public static Vector4D operator *(double s, Vector4D v);
+        public static Vector4D operator /(Vector4D v, double s);
+        public static bool operator ==(Vector4D a, Vector4D b);
+        public static bool operator !=(Vector4D a, Vector4D b);
+    }
+}
+
+------------------------------ 1.4 QuaternionD.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public struct QuaternionD
+    {
+        public double X, Y, Z, W;
+
+        public QuaternionD(double x, double y, double z, double w);
+        public QuaternionD(Vector3D axis, double angle);
+
+        public static QuaternionD Identity { get; }
+        public bool IsIdentity { get; }
+        public Vector3D Axis { get; }
+        public double Angle { get; }
+
+        public double Length();
+        public double LengthSquared();
+        public void Normalize();
+        public void Conjugate();
+        public void Invert();
+
+        public static QuaternionD operator +(QuaternionD a, QuaternionD b);
+        public static QuaternionD operator -(QuaternionD a, QuaternionD b);
+        public static QuaternionD operator -(QuaternionD q);
+        public static QuaternionD operator *(QuaternionD a, QuaternionD b);
+        public static QuaternionD operator *(QuaternionD q, double s);
+        public static QuaternionD operator *(double s, QuaternionD q);
+        public static QuaternionD operator /(QuaternionD q, double s);
+        public static bool operator ==(QuaternionD a, QuaternionD b);
+        public static bool operator !=(QuaternionD a, QuaternionD b);
+    }
+}
+
+------------------------------ 1.5 MatrixD.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public struct MatrixD
+    {
+        public double M11, M12, M13, M14;
+        public double M21, M22, M23, M24;
+        public double M31, M32, M33, M34;
+        public double M41, M42, M43, M44;
+
+        public MatrixD(double m11, double m12, double m13, double m14,
+                      double m21, double m22, double m23, double m24,
+                      double m31, double m32, double m33, double m34,
+                      double m41, double m42, double m43, double m44);
+
+        public double this[int row, int col] { get; set; }
+
+        public static MatrixD Identity { get; }
+        public bool IsIdentity { get; }
+
+        public Vector4D GetRow(int row);
+        public void SetRow(int row, Vector4D value);
+        public Vector4D GetCol(int column);
+        public void SetCol(int column, Vector4D value);
+        public double[] ToArray();
+        public void Invert();
+        public double Determinant();
+
+        public static MatrixD operator +(MatrixD a, MatrixD b);
+        public static MatrixD operator -(MatrixD a, MatrixD b);
+        public static MatrixD operator -(MatrixD m);
+        public static MatrixD operator *(MatrixD a, MatrixD b);
+        public static MatrixD operator *(MatrixD m, double s);
+        public static MatrixD operator *(double s, MatrixD m);
+        public static MatrixD operator /(MatrixD m, double s);
+        public static bool operator ==(MatrixD a, MatrixD b);
+        public static bool operator !=(MatrixD a, MatrixD b);
+    }
+}
+
+------------------------------ 1.6 Mat.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Mat
+    {
+        public static MatrixD RotationZ(this double angle);
+        public static void RotationZ(this double angle, out MatrixD result);
+        
+        public static Vector2D TransformCoordinate(this Vector2D coord, MatrixD transform);
+        public static Vector2D TransformCoordinate(ref Vector2D coord, ref MatrixD transform);
+        public static void TransformCoordinate(this Vector2D coord, MatrixD transform, out Vector2D result);
+        
+        public static Vector2D TransformCoordinateBP(this Vector2D coord, Vector2D basePoint, MatrixD transform);
+        public static Vector2D TransformCoordinateBP(ref Vector2D coord, ref Vector2D basePoint, ref MatrixD transform);
+        
+        public static Vector2D[] TransformCoordinate(this Vector2D[] coords, MatrixD transform);
+        public static Vector2D[] TransformCoordinate(this Vector2D[] coords, ref MatrixD transform);
+        public static void TransformCoordinate(this Vector2D[] coords, MatrixD transform, out Vector2D[] results);
+    }
+}
+
+------------------------------ 1.7 Vec.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Vec
+    {
+        public static Vector2D Add(this Vector2D a, Vector2D b);
+        public static void Add(ref Vector2D a, ref Vector2D b, out Vector2D result);
+        
+        public static Vector2D Subtract(this Vector2D a, Vector2D b);
+        public static void Subtract(ref Vector2D a, ref Vector2D b, out Vector2D result);
+        
+        public static double DistanceSquared(this Vector2D a, Vector2D b);
+        public static double DistanceSquared(ref Vector2D a, ref Vector2D b);
+        
+        public static double Dot(this Vector2D a, Vector2D b);
+        public static double Dot(ref Vector2D a, ref Vector2D b);
+        
+        public static double Cross(this Vector2D a, Vector2D b);
+        public static double Cross(ref Vector2D a, ref Vector2D b);
+        
+        public static double Angle(this Vector2D a, Vector2D b);
+        public static double Angle(ref Vector2D a, ref Vector2D b);
+        public static double Angleπ(this Vector2D a, Vector2D b);
+        public static double Angleπ(ref Vector2D a, ref Vector2D b);
+        public static double Angle02π(this Vector2D a, Vector2D b);
+        public static double Angle02π(ref Vector2D a, ref Vector2D b);
+        
+        public static Vector2D newNormalize(this Vector2D v);
+    }
+}
+
+------------------------------ 1.8 Математические утилиты ------------------------------
+
+// Ma.cs
+public static class Ma
+{
+    public static double E => 2.718281828459045;
+    public static double PI => 3.141592653589793;
+    public static double Exp(this double n);
+    public static double Pow(this double x, double n);
+    public static double Log(this double x);
+    public static double Log10(this double x);
+    public static double Sin(this double θ);
+    public static double Cos(this double θ);
+    public static double Tan(this double θ);
+    public static double Sqrt(this double x);
+    public static double Floor(this double x);
+    public static double Ceiling(this double x);
+    public static double Round(this double x);
+    public static T Max<T>(T a, T b) where T : IComparable;
+    public static T Min<T>(T a, T b) where T : IComparable;
+}
+
+// Rat.cs
+public static class Rat
+{
+    public static double Inverse(this double rate);
+    public static double Expansion(this double rate);
+    public static double Reciprocal(this double rate);
+    public static double Ratio(double target, double standard);
+    public static double Target(double standard, double ratio);
+    public static double Standard(double target, double ratio);
+    public static double Variation(double standard, double volatility);
+    public static double Volatility(double standard, double variation);
+}
+
+// Per.cs
+public static class Per
+{
+    public static double Percent(this double target, double standard);
+    public static double Target(this double standard, double percent);
+    public static double Standard(this double target, double percent);
+    public static double ToRate(this double percent);
+    public static double ToPercent(this double rate);
+}
+
+// Rou.cs
+public static class Rou
+{
+    public static double RoundUp(this double value, int digits);
+    public static double RoundDown(this double value, int digits);
+    public static double Round45(this double value, int digits);
+    public static double RoundOptional(this double value, int digits, int up);
+}
+
+================================================================================
+ЧАСТЬ 2: БАЗОВАЯ ВЕКТОРНАЯ ГРАФИКА
+================================================================================
+
+------------------------------ 2.1 Out.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Out
+    {
+        public List<Vector2D> ps = new List<Vector2D>();
+        public float Tension = 0.5f;
+        public bool Outline = true;
+        
+        public Out();
+        public Out(Out other);
+    }
+}
+
+------------------------------ 2.2 Shas.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Shas
+    {
+        // Предопределённые точки (координаты 0..1)
+        public static readonly Vector2D 左端上端 = new Vector2D(0, 0);
+        public static readonly Vector2D 中央上端 = new Vector2D(0.5, 0);
+        public static readonly Vector2D 右端上端 = new Vector2D(1, 0);
+        public static readonly Vector2D 左端中央 = new Vector2D(0, 0.5);
+        public static readonly Vector2D 中央中央 = new Vector2D(0.5, 0.5);
+        public static readonly Vector2D 右端中央 = new Vector2D(1, 0.5);
+        public static readonly Vector2D 左端下端 = new Vector2D(0, 1);
+        public static readonly Vector2D 中央下端 = new Vector2D(0.5, 1);
+        public static readonly Vector2D 右端下端 = new Vector2D(1, 1);
+        public static readonly Vector2D 左寄上端 = new Vector2D(0.333, 0);
+        public static readonly Vector2D 右寄上端 = new Vector2D(0.666, 0);
+        // ... ~20 предопределённых точек
+
+        // Геометрические примитивы
+        public static Out Get正方形();
+        public static Out Get三角形();
+        public static Out Get円形();  // Круг
+        public static Out GetPolygon(int sides);
+        public static Out GetSide(Vector2D start, Vector2D end, int intermediatePoints);
+        public static Out[] GetSides(Vector2D start, Vector2D end, int segments);
+        public static Out GetSemicircle(Vector2D start, Vector2D end, int points, bool direction, out Vector2D center);
+        public static Out[] GetSemicircles(Vector2D start, Vector2D end, int segments, bool direction, out Vector2D center);
+
+        // Трансформации для Out
+        public static void AddVector(this IEnumerable<Out> outs, Vector2D vector);
+        public static void Rotation(this IEnumerable<Out> outs, Vector2D basePoint, double angleDegrees);
+        public static void Rotation(this IEnumerable<Out> outs, ref Vector2D basePoint, double angleDegrees);
+        
+        public static void ScalingX(this IEnumerable<Out> outs, Vector2D basePoint, double rate);
+        public static void ScalingY(this IEnumerable<Out> outs, Vector2D basePoint, double rate);
+        public static void ScalingXY(this IEnumerable<Out> outs, Vector2D basePoint, double rate);
+        public static void ScalingXY(this IEnumerable<Out> outs, Vector2D basePoint, double rateX, double rateY);
+        
+        public static void ReverseX(this List<Out> outs, Vector2D basePoint);
+        public static void ReverseY(this List<Out> outs, Vector2D basePoint);
+        public static void ReverseXY(this List<Out> outs, Vector2D basePoint);
+        
+        public static void ExpansionX(this List<Out> outs, Vector2D basePoint, double rate);
+        public static void ExpansionY(this List<Out> outs, Vector2D basePoint, double rate);
+        public static void ExpansionXY(this List<Out> outs, Vector2D basePoint, double rate);
+        
+        public static void SetTension(this IEnumerable<Out> outs, float tension);
+        public static void OutlineFalse(this IEnumerable<Out> outs);
+        public static void OutlineTrue(this IEnumerable<Out> outs);
+        
+        public static Vector2D GetCenter(this IEnumerable<Out> outs);
+        public static IEnumerable<Vector2D> EnumPoints(this IEnumerable<Out> outs);
+        public static IEnumerable<Out> EnumRange(this List<Out> outs, int start, int end);
+    }
+}
+
+------------------------------ 2.3 Joi.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Joi
+    {
+        public Vector2D Joint = Vector2D.Zero;
+        
+        public Joi();
+        public Joi(Vector2D joint);
+        public Joi(Joi other);
+    }
+}
+
+================================================================================
+ЧАСТЬ 3: СИСТЕМА ПРИМИТИВОВ
+================================================================================
+
+------------------------------ 3.1 Par.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Par
+    {
+        protected Pars parent;
+        public void SetParent(Pars parent);
+        public Pars Parent => parent;
+
+        public List<Out> OP { get; set; }
+        public IEnumerable<Out> InitializeOP { set; }
+        
+        public List<Joi> JP { get; set; }
+        public IEnumerable<Joi> InitializeJP { set; }
+
+        protected Vector2D basePointBase;
+        protected Vector2D basePointCont;
+        public Vector2D BasePointBase { get; set; }
+        public Vector2D BasePointCont { get; set; }
+        public Vector2D BasePoint => basePointBase + basePointCont;
+
+        protected Vector2D positionBase;
+        protected Vector2D positionContO;
+        protected double positionSize = 1.0;
+        protected Vector2D positionVector;
+        public Vector2D PositionBase { get; set; }
+        public Vector2D PositionCont { get; set; }
+        public double PositionSize { get; set; }
+        public Vector2D PositionVector { get; set; }
+        public Vector2D Position { get; }
+
+        protected double anglePare;
+        protected double angleBase;
+        protected double angleCont;
+        public double AnglePare { get; set; }
+        public double AngleBase { get; set; }
+        public double AngleCont { get; set; }
+        public double Angle => anglePare + angleBase + angleCont;
+
+        protected double sizeBase = 1.0;
+        protected double sizeCont = 1.0;
+        protected double xSizeBase = 1.0;
+        protected double xSizeCont = 1.0;
+        protected double ySizeBase = 1.0;
+        protected double ySizeCont = 1.0;
+        public double SizeBase { get; set; }
+        public double SizeCont { get; set; }
+        public double Size => sizeBase * sizeCont * positionSize;
+        public double SizeXBase { get; set; }
+        public double SizeXCont { get; set; }
+        public double SizeX => xSizeBase * xSizeCont;
+        public double SizeYBase { get; set; }
+        public double SizeYCont { get; set; }
+        public double SizeY => ySizeBase * ySizeCont;
+
+        protected bool closed;
+        protected Pen pen;
+        protected double penWidth;
+        protected Brush brush;
+        public bool Dra = true;
+        public bool Hit = true;
+        protected SolidBrush HitBrush = new SolidBrush(Color.Transparent);
+        public Color HitColor { get; set; }
+
+        public string Tag = "";
+
+        public Par();
+        public Par(Par other);
+
+        protected void Calculation(double unit);
+        public void Draw(double unit, Graphics graphics);
+        public void DrawH(double unit, Graphics graphics);
+        
+        public Vector2D ToGlobal(Vector2D local);
+        public Vector2D ToLocal(Vector2D global);
+        public void SetJointP(int jointIndex, Par target);
+        public void SetJointPA(int jointIndex, Par target);
+        
+        public Par GetInter(Par other);
+        public List<int> GetPath();
+        public Pars GetRoot();
+        
+        public void ReverseX();
+        public void ReverseY();
+        public void ScalingXY(double scale);
+        public void ScalingX(double scale);
+        public void ScalingY(double scale);
+        public void ExpansionXY(double rate);
+        
+        public double GetArea();
+        public void Dispose();
+        
+        public bool IsParT();
+        public ParT ToParT();
+    }
+}
+
+------------------------------ 3.2 ParT.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class ParT : Par
+    {
+        protected Font font;
+        protected double fontSize;
+        public Font Font { get; set; }
+        public double FontSize { get; set; }
+        
+        protected Brush brusht;
+        public Brush TextBrush { get; set; }
+        public Color TextColor { get; set; }
+        
+        protected Brush brushs;
+        public Brush ShadBrush { get; set; }
+        public Color ShadColor { get; set; }
+        
+        protected StringFormat stringformat;
+        public StringFormat StringFormat { get; set; }
+        
+        protected Vector2D positionT;
+        public Vector2D PositionT { get; set; }
+        
+        protected Vector2D rectSize;
+        public Vector2D RectSize { get; set; }
+        
+        public string Text = "";
+        
+        public ParT();
+        public ParT(Par other);
+        public ParT(ParT other);
+        
+        public new void Draw(double unit, Graphics graphics);
+        protected void DrawString(double unit, Graphics graphics);
+        
+        public Vector2D_2 GetStringRect(double unit, Graphics graphics);
+        public Vector2D GetStringEndPoint(double unit, Graphics graphics);
+        public Vector2D[] GetStringRectPoints(double unit, Graphics graphics);
+        public void SetStringRectOutline(double unit, Graphics graphics);
+        
+        public ParT GetInter(ParT other);
+        public new void Dispose();
+    }
+}
+
+------------------------------ 3.3 Pars.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Pars
+    {
+        protected Pars parent;
+        public void SetParent(Pars parent);
+        public Pars Parent => parent;
+        
+        public string Tag = "";
+        protected OrderedDictionary<string, object> pars;
+        
+        public IEnumerable<string> Keys => pars.Keys;
+        public IEnumerable<object> Values => pars.Values;
+        public object this[string name] { get; set; }
+        public object this[int index] { get; set; }
+        
+        public double PositionSize { set; }
+        public Vector2D PositionVector { set; }
+        public double AngleBase { set; }
+        public double AngleCont { set; }
+        public double SizeBase { set; }
+        public double SizeCont { set; }
+        public double SizeXBase { set; }
+        public double SizeXCont { set; }
+        public double SizeYBase { set; }
+        public double SizeYCont { set; }
+        public bool Dra { set; }
+        public bool Hit { set; }
+        
+        public Pars();
+        public Pars(Par par);
+        public Pars(ParT parT);
+        public Pars(Pars other);
+        
+        public void Add(string name, Par par);
+        public void Add(string name, ParT parT);
+        public void Add(string name, Pars pars);
+        public void Add(Par par);
+        public void Add(ParT parT);
+        public void Add(Pars pars);
+        public void Insert(int index, string name, object obj);
+        public void Remove(string name);
+        
+        public void Draw(double unit, Graphics graphics);
+        public void DrawH(double unit, Graphics graphics);
+        
+        public IEnumerable<Par> EnumAllPar();
+        public List<string> GetHitTags(ref Color hitColor);
+        public List<Par> GetHitPars(ref Color hitColor);
+        public bool IsHit(ref Color hitColor);
+        
+        public Pars GetInter(Pars other);
+        public Par GetPar(List<int> path);
+        public Pars GetRoot();
+        
+        public void ReverseX();
+        public void ReverseY();
+        public void ScalingXY(double scale);
+        public void ScalingX(double scale);
+        public void ScalingY(double scale);
+        public void ExpansionXY(double rate);
+        
+        public void SetDefault();
+        public void Dispose();
+    }
+}
+
+------------------------------ 3.4 Rec.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Rec
+    {
+        public double XRatio = 1.0;
+        public double YRatio = 1.0;
+        public double Size = 1.0;
+        
+        public double LocalWidth => XRatio * Size;
+        public double LocalHeight => YRatio * Size;
+        public Vector2D LocalCenter => new Vector2D(LocalWidth * 0.5, LocalHeight * 0.5);
+        
+        public Rec();
+        public Rec(double xRatio, double yRatio, double size);
+        
+        public void SetXYRatio(double width, double height);
+        public Vector2D GetPosition(double x, double y);
+        public Vector2D GetPosition(Vector2D p);
+        public Vector2D GetPosition(ref Vector2D p);
+    }
+}
+
+================================================================================
+ЧАСТЬ 4: ОБЛАСТИ РЕНДЕРИНГА
+================================================================================
+
+------------------------------ 4.1 Are.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Are : Rec
+    {
+        public Bitmap Dis;
+        protected Graphics gd;
+        protected Bitmap Hit;
+        protected Graphics gh;
+        
+        protected double unit;
+        protected double disUnit;
+        protected double hitUnit;
+        
+        public double Unit => unit;
+        public double DisUnit => disUnit;
+        public double HitUnit => hitUnit;
+        public Graphics GD => gd;
+        public Graphics GH => gh;
+        
+        public Vector2D BasePoint = Vector2D.Zero;
+        public Vector2D Position = Vector2D.Zero;
+        
+        public Are();
+        public Are(double unit, double xRatio, double yRatio, double size, double disMag, double hitMag);
+        public Are(Med med, bool withHit);
+        
+        public Vector2D GetPosition();
+        
+        public void Draw(Par par);
+        public void Draw(ParT parT);
+        public void Draw(Pars pars);
+        
+        public void DrawCycle(Pen pen, Pen hitPen, double width, double x, double y, double radius);
+        public void FillCycle(Brush brush, Brush hitBrush, double x, double y, double radius);
+        public void DrawRect(Pen pen, Pen hitPen, double width, double x1, double y1, double x2, double y2);
+        public void FillRect(Brush brush, Brush hitBrush, double x1, double y1, double x2, double y2);
+        
+        public void Draw(Graphics target);
+        public void Draw(Graphics target, double opacity);
+        public void Draw(Graphics target, Graphics hitTarget);
+        public void Draw(Graphics target, Graphics hitTarget, double opacity);
+        
+        public void Draw(Are other);
+        public void Draw(AreM other);
+        public void Draw(Are other, double opacity);
+        public void Draw(AreM other, double opacity);
+        
+        public void Clear();
+        public void Clear(Color color);
+        public void Clear(ref Color color);
+        
+        public void Dispose();
+    }
+}
+
+------------------------------ 4.2 AreM.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class AreM : Are
+    {
+        protected double strength;
+        protected double unitS;
+        
+        public double Strength => strength;
+        public double UnitS => unitS;
+        
+        public AreM();
+        public AreM(double unit, double xRatio, double yRatio, double size, double disMag, double hitMag, double strength);
+        public AreM(Med med, bool withHit, double strength);
+        
+        public new void Draw(Par par);
+        public new void Draw(ParT parT);
+        public new void Draw(Pars pars);
+        public new void DrawCycle(Pen pen, Pen hitPen, double width, double x, double y, double radius);
+        public new void FillCycle(Brush brush, Brush hitBrush, double x, double y, double radius);
+        public new void DrawRect(Pen pen, Pen hitPen, double width, double x1, double y1, double x2, double y2);
+        public new void FillRect(Brush brush, Brush hitBrush, double x1, double y1, double x2, double y2);
+        public new void Draw(Graphics target);
+        public new void Draw(Graphics target, double opacity);
+        public new void Draw(Graphics target, Graphics hitTarget);
+        public new void Draw(Graphics target, Graphics hitTarget, double opacity);
+    }
+}
+
+------------------------------ 4.3 Sce.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Sce
+    {
+        protected Bitmap Sta;
+        protected Graphics GS;
+        protected Bitmap End;
+        protected Graphics GE;
+        protected int width, height;
+        
+        public Sce(int width, int height);
+        
+        public void SlideR(Graphics target, double rate);
+        public void SlideL(Graphics target, double rate);
+        public void SlideD(Graphics target, double rate);
+        public void SlideU(Graphics target, double rate);
+        public void TransA(Graphics target, double rate);
+        public void TransD(Graphics target, double rate);
+        
+        public void DrawSta(Are are);
+        public void DrawSta(Are are, double opacity);
+        public void DrawEnd(Are are);
+        public void DrawEnd(Are are, double opacity);
+        public void DrawSta(AreM areM);
+        public void DrawSta(AreM areM, double opacity);
+        public void DrawEnd(AreM areM);
+        public void DrawEnd(AreM areM, double opacity);
+        
+        public void ClearSta(Color color);
+        public void ClearSta(ref Color color);
+        public void ClearEnd(Color color);
+        public void ClearEnd(ref Color color);
+        
+        public void Dispose();
+    }
+}
+
+================================================================================
+ЧАСТЬ 5: ИГРОВОЙ ДВИЖОК
+================================================================================
+
+------------------------------ 5.1 Med.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Med
+    {
+        protected WPFImage baseControl;
+        public WPFImage BaseControl => baseControl;
+        public Control BaseControlC => baseControl;
+        
+        public Bitmap BD;
+        public Graphics GD;
+        public Bitmap BH;
+        public Graphics GH;
+        
+        public double Unit = 1762.4;
+        public Rec Base = new Rec(4, 3, 0.4);
+        public double DisQuality = 1.0;
+        public double HitAccuracy = 0.5;
+        
+        protected Size BaseSize;
+        protected double resMag = 1.0;
+        protected Vector2D resVector;
+        
+        protected string mode;
+        public string Modeb;
+        protected Dictionary<string, Mod> Modes;
+        protected Func<Med, Dictionary<string, Mod>> GetModes;
+        
+        public static double FPS = 60.0;
+        public FPS FPSF = new FPS(FPS);
+        public bool ShowFPS = false;
+        public string UITitle = "";
+        
+        public HashSet<Color> HitColors = new HashSet<Color> { Color.Transparent, Color.Black };
+        
+        public bool Drive = true;
+        protected bool cur = true;
+        
+        public double ResMag => resMag;
+        public Vector2D ResVector => resVector;
+        public Mod Mod => Modes[mode];
+        public string Mode { get; set; }
+        
+        public Med();
+        
+        public void InitializeModes(string startMode, Func<Med, Dictionary<string, Mod>> getModes);
+        public Size Setting(WPFImage baseControl);
+        
+        public Vector2D ToBasePosition(Point screenPos);
+        public Point FromBasePosition(Vector2D basePos);
+        public Point FromBasePosition(ref Vector2D basePos);
+        public Color GetHitColor(Point screenPos);
+        public Color GetHitColor(ref Point screenPos);
+        
+        public void Drawing();
+        
+        public Color GetUniqueColor();
+        public void GetUniqueColor(out Color color);
+        public void AddUniqueColor(Color color);
+        public void AddUniqueColor(ref Color color);
+        public void RemUniqueColor(Color color);
+        public void RemUniqueColor(ref Color color);
+        public void ClearColors();
+        public void SetUniqueColor(IEnumerable<Par> pars);
+        
+        public void CursorHide();
+        public void CursorShow();
+        public Vector2D CursorPosition { get; }
+        
+        public void Clear();
+        public void Clear(Color color);
+        public void Draw(Are are);
+        public void Draw(Are are, double opacity);
+        public void Draw(AreM areM);
+        public void Draw(AreM areM, double opacity);
+        
+        public void SlideR(double rate);
+        public void SlideL(double rate);
+        public void SlideD(double rate);
+        public void SlideU(double rate);
+        public void TransA(double rate);
+        public void TransD(double rate);
+        public void DrawSta(Are are);
+        public void DrawSta(Are are, double opacity);
+        public void DrawEnd(Are are);
+        public void DrawEnd(Are are, double opacity);
+        public void DrawSta(AreM areM);
+        public void DrawSta(AreM areM, double opacity);
+        public void DrawEnd(AreM areM);
+        public void DrawEnd(AreM areM, double opacity);
+        public void ClearSta(Color color);
+        public void ClearSta(ref Color color);
+        public void ClearEnd(Color color);
+        public void ClearEnd(ref Color color);
+        
+        public void InvokeL(Action action);
+        public void Dispose();
+        
+        public static Point GetDpi();
+        public static double dpiX, dpiY;
+        public static double DpiX, DpiY;
+        
+        public static object obj = new object();
+    }
+}
+
+------------------------------ 5.2 Mod.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Mod
+    {
+        public Action<MouseButtons, Vector2D, Color> Down = delegate { };
+        public Action<MouseButtons, Vector2D, Color> Up = delegate { };
+        public Action<MouseButtons, Vector2D, Color> Move = delegate { };
+        public Action<MouseButtons, Vector2D, Color> Leave = delegate { };
+        public Action<MouseButtons, Vector2D, int, Color> Wheel = delegate { };
+        public Action<FPS> Draw = delegate { };
+        public Action Setting = delegate { };
+        public Action Dispose = delegate { };
+    }
+}
+
+------------------------------ 5.3 FPS.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class FPS
+    {
+        public Stopwatch sw = new Stopwatch();
+        public double Value;
+        
+        public FPS(double targetFPS);
+        public void FPSFixed(Action action);
+    }
+}
+
+------------------------------ 5.4 WPFImage.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class WPFImage : ElementHost
+    {
+        public System.Windows.Controls.Image Image => (System.Windows.Controls.Image)Child;
+        public WriteableBitmap wb;
+        
+        public WPFImage();
+        
+        public void ImageSetting();
+        public void BitmapSetting(Bitmap bmp);
+        public void SetBitmap(Bitmap bmp);
+        
+        [DllImport("Kernel32.dll")]
+        private static extern void CopyMemory(IntPtr dest, IntPtr src, int size);
+        
+        private int ByteSize;
+        private Rectangle rect1;
+        private Int32Rect rect2;
+        private BitmapData data;
+        private bool HighQuality;
+        private string ConfigPath = Directory.GetCurrentDirectory() + "\\Config.ini";
+    }
+}
+
+================================================================================
+ЧАСТЬ 6: UI КОМПОНЕНТЫ
+================================================================================
+
+------------------------------ 6.1 But.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class But
+    {
+        protected Pars pars;
+        protected bool dra = true;
+        protected bool f1, f2;
+        
+        protected Action<But> Over = delegate { };
+        protected Action<But> Push = delegate { };
+        protected Action<But> Release = delegate { };
+        protected Action<But> Out = delegate { };
+        public Action<But> Action = delegate { };
+        
+        public bool Dra { get; set; }
+        public Pars Pars => pars;
+        
+        public But(Par par, Action<But> action);
+        public But(ParT parT, Action<But> action);
+        public But(Pars pars, Action<But> action);
+        
+        public bool Move(ref Color hitColor);
+        public bool Down(ref Color hitColor);
+        public bool Up(ref Color hitColor);
+        public bool Leave();
+        
+        public void Draw(Are are);
+        public void Draw(AreM areM);
+        public void SetHitColor(Med med);
+        public void Dispose();
+        
+        public bool IsBut1();
+        public But1 ToBut1();
+    }
+}
+
+------------------------------ 6.2 But1.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class But1 : But
+    {
+        public List<Color> BaseColors = new List<Color>();
+        public List<Color> OverColors = new List<Color>();
+        public List<Color> PushColors = new List<Color>();
+        public List<Color> TextColors = new List<Color>();
+        
+        public But1(Par par, Action<But> action);
+        public But1(ParT parT, Action<But> action);
+        public But1(Pars pars, Action<But> action);
+    }
+}
+
+------------------------------ 6.3 Buts.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Buts
+    {
+        protected OrderedDictionary<string, But> buts;
+        
+        public But this[string name] => buts[name];
+        public IEnumerable<But> EnumBut => buts.Values;
+        
+        public void Add(string name, But but);
+        public void Down(ref Color hitColor);
+        public void Up(ref Color hitColor);
+        public void Move(ref Color hitColor);
+        public void Leave();
+        public void SetHitColor(Med med);
+        public void Draw(Are are);
+        public void Draw(AreM areM);
+        public bool IsHit(Color hitColor);
+        public void Dispose();
+    }
+}
+
+------------------------------ 6.4 Lab.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Lab
+    {
+        protected ParT parT;
+        protected Med med;
+        protected Are are;
+        protected double width;
+        protected bool input;
+        protected TextBox tb;
+        
+        public ParT ParT => parT;
+        public string Text { get; set; }
+        
+        public Lab(Med med, Are are, string name, ref Vector2D position, double size, 
+                   double width, Font font, double textSize, string text,
+                   ref Color textColor, ref Color shadowColor, ref Color backColor, 
+                   ref Color frameColor, bool input);
+        
+        public void SetHitColor(Med med);
+        public bool Double(ref Color hitColor);
+        public void Click(ref Color hitColor);
+        public void Dispose();
+    }
+}
+
+------------------------------ 6.5 Gau.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Gau
+    {
+        protected Pars pars;
+        protected Par frame1;
+        protected Par frame2;
+        protected Par gauge;
+        protected Par knob;
+        protected double val;
+        protected Brush PlusBrush;
+        protected Brush MinusBrush;
+        
+        public Open Open { get; }
+        public Range Range { get; }
+        public Pars Pars => pars;
+        public double Value { get; set; }
+        
+        public Gau(string name, ref Vector2D position, double size, double width, double height, 
+                   double margin, Open open, Range range, ref Color plusColor, ref Color minusColor,
+                   ref Color backColor, bool knob);
+        
+        public bool Down(ref Color hitColor, ref Vector2D cursorPos);
+        public bool Up();
+        public bool Move(ref Vector2D cursorPos);
+        public bool Leave();
+        
+        public void SetHitColor(Med med);
+        public void Draw(Are are);
+        public void Draw(AreM areM);
+        public void Dispose();
+    }
+}
+
+------------------------------ 6.6 Swi.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Swi
+    {
+        protected bool flag;
+        protected Color onColor;
+        protected List<Color> colors;
+        
+        public bool Flag => flag;
+        
+        public Swi(Color onColor);
+        public void OnOff(But but);
+        public void SetFlag(But but, bool on);
+    }
+}
+
+================================================================================
+ЧАСТЬ 7: АНИМАЦИЯ
+================================================================================
+
+------------------------------ 7.1 MotV.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class MotV
+    {
+        protected double min = -1.0;
+        protected double max = 1.0;
+        
+        public double Min { get; set; }
+        public double Max { get; set; }
+        public double Value;
+        public double BaseSpeed = 1.0;
+        public double GotoSpeed = 1.0;
+        public double RetuSpeed = 1.0;
+        public double Interval;
+        public double LowestIncrease = 1.0;
+        
+        protected int s = 1;
+        
+        public MotV(double min, double max);
+        public void GetValue(FPS fps);
+        public void ResetValue();
+    }
+}
+
+------------------------------ 7.2 Mot.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Mot : MotV
+    {
+        public Action<Mot> Staing;
+        public Action<Mot> Runing;
+        public Action<Mot> Reaing;
+        public Action<Mot> Rouing;
+        public Action<Mot> Ending;
+        
+        public bool Run => run;
+        protected bool run;
+        protected bool rou;
+        
+        public Mot(double min, double max);
+        public new void GetValue(FPS fps);
+        public void Sta();
+        public void End();
+    }
+}
+
+------------------------------ 7.3 Tex.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class Tex
+    {
+        protected Pars pars;
+        protected ParT parT;
+        protected Par feed;
+        protected ConV conV;
+        protected MotV mv;
+        
+        protected int Space;
+        protected string text;
+        protected double speed;
+        protected bool f1, f2;
+        protected double Count;
+        protected int Max;
+        
+        public Action<Tex> Action;
+        public Action<Tex> Done;
+        
+        public Pars Pars => pars;
+        public ParT ParT => parT;
+        public string Text { get; set; }
+        public double Speed { get; set; }
+        public Vector2D Position { get; set; }
+        public bool IsPlaing => !f1;
+        
+        public Tex(string name, ref Vector2D position, double size, double width, double height,
+                   Font font, double textSize, int space, string text, ref Color textColor,
+                   ref Color shadowColor, ref Color backColor, double speed, ref Color feedColor, Action<Tex> action);
+        
+        public void Progression(FPS fps);
+        public bool Down(ref Color hitColor);
+        public bool Up(ref Color hitColor);
+        public void SetHitColor(Med med);
+        public void Dispose();
+    }
+}
+
+================================================================================
+ЧАСТЬ 8: СИСТЕМА СОЕДИНЕНИЙ (СКЕЛЕТНАЯ АНИМАЦИЯ)
+================================================================================
+
+------------------------------ 8.1 Joint.cs, Joints.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Joint
+    {
+        public Par Par0;
+        public int Index;
+        public Par Par1;
+        
+        public Joint(Par par0, int index, Par par1);
+        public void JoinP();
+        public void JoinPA();
+    }
+    
+    [Serializable]
+    public class Joints
+    {
+        public List<Joint> Joins = new List<Joint>();
+        public void JoinP();
+        public void JoinPA();
+    }
+}
+
+------------------------------ 8.2 Join.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Join
+    {
+        public static double IdentityDistance = Math.Pow(5e-5, 2);
+        
+        public static Joints GetJoints(this Par joinRoot, IEnumerable<Par> allPars);
+        public static JointsD GetJointsD(this Difs joinRoot, IEnumerable<Difs> allDifs);
+    }
+}
+
+================================================================================
+ЧАСТЬ 9: СЕРИАЛИЗАЦИЯ И ДАННЫЕ
+================================================================================
+
+------------------------------ 9.1 Ser.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Ser
+    {
+        public static T DeepCopy<T>(this T obj);
+        public static byte[] ToSerialBytes<T>(this T obj);
+        public static T ToDeserialObject<T>(this byte[] bytes);
+        public static void Save<T>(this T obj, string path);
+        public static T Load<T>(this string path);
+        
+        public static void ToXml<T>(this T obj, string path);
+        public static T FromXml<T>(this string path);
+        
+        public static void ToJson<T>(this T obj, string path);
+        public static T UnJson<T>(string path);
+    }
+}
+
+------------------------------ 9.2 Obj.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Obj
+    {
+        protected OrderedDictionary<string, Difs> difss;
+        protected Difs r;
+        protected JointsD jsd;
+        
+        public string Tag = "";
+        
+        public IEnumerable<string> Keys => difss.Keys;
+        public IEnumerable<Difs> Values => difss.Values;
+        public Difs this[string name] { get; set; }
+        public Difs this[int index] { get; set; }
+        
+        public double PositionSize { set; }
+        public Vector2D PositionVector { set; }
+        public double AngleBase { set; }
+        public double AngleCont { set; }
+        public double SizeBase { set; }
+        public double SizeCont { set; }
+        public bool Dra { set; }
+        public bool Hit { set; }
+        
+        public Obj();
+        public Obj(Obj other);
+        
+        public void Add(string name, Difs difs);
+        public void Add(Difs difs);
+        public void Insert(int index, string name, Difs difs);
+        public void Remove(string name);
+        
+        public IEnumerable<Par> EnumAllPar();
+        
+        public void Draw(Are are);
+        public void Draws(Are are);
+        public void Draw(AreM areM);
+        public void Draws(AreM areM);
+        
+        public void SetJoints();
+        public void SetJoints(string rootName);
+        public void JoinP();
+        public void JoinPA();
+        public void JoinPall();
+        public void JoinPAall();
+        
+        public HashSet<string> GetHitDifsTagsCur(ref Color hitColor);
+        public List<Difs> GetHitDifssCur(ref Color hitColor);
+        public HashSet<string> GetHitParTagsCur(ref Color hitColor);
+        public List<Par> GetHitParsCur(ref Color hitColor);
+        public bool IsHitCur(ref Color hitColor);
+        
+        public HashSet<string> GetHitDifsTags(ref Color hitColor);
+        public List<Difs> GetHitDifss(ref Color hitColor);
+        public HashSet<string> GetHitParTags(ref Color hitColor);
+        public List<Par> GetHitPars(ref Color hitColor);
+        public bool IsHit(ref Color hitColor);
+        
+        public void Symmetrization(string[] names);
+        public void Symmetrization(string rootName, string[] names);
+        
+        public Obj SetDefaultR();
+        public void Dispose();
+    }
+}
+
+------------------------------ 9.3 Dif.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Dif
+    {
+        protected List<Pars> parss;
+        
+        public string Tag = "";
+        public List<Pars> Parss => parss;
+        public int Count => parss.Count;
+        public Pars this[int index] { get; set; }
+        
+        public double PositionSize { set; }
+        public Vector2D PositionVector { set; }
+        public double AngleBase { set; }
+        public double AngleCont { set; }
+        public double SizeBase { set; }
+        public double SizeCont { set; }
+        public double SizeXBase { set; }
+        public double SizeXCont { set; }
+        public double SizeYBase { set; }
+        public double SizeYCont { set; }
+        public bool Dra { set; }
+        public bool Hit { set; }
+        
+        public Dif();
+        public Dif(Dif other);
+        
+        public void Add(Pars pars);
+        public void Insert(int index, Pars pars);
+        public void Remove(Pars pars);
+        public void RemoveAt(int index);
+        
+        public IEnumerable<Par> EnumAllPar();
+        
+        public void Draws(Are are);
+        public void Draws(AreM areM);
+        
+        public void Inter(int count);
+        
+        public List<string> GetHitTags(ref Color hitColor);
+        public List<Par> GetHitPars(ref Color hitColor);
+        public bool IsHit(ref Color hitColor);
+        
+        public void ReverseX();
+        public void ReverseY();
+        public void SetDefault();
+        public void Dispose();
+    }
+}
+
+------------------------------ 9.4 Difs.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class Difs
+    {
+        protected List<Dif> difs;
+        
+        public string Tag = "";
+        public double ValueX;
+        public double ValueY;
+        
+        public List<Dif> Difss => difs;
+        public int CountX => difs.Count;
+        public int CountY => CountX > 0 ? difs[IndexX].Count : 0;
+        
+        public int IndexX { get; set; }
+        public int IndexY { get; set; }
+        public Pars Current => difs[IndexX][IndexY];
+        
+        public double PositionSize { set; }
+        public Vector2D PositionVector { set; }
+        public double AngleBase { set; }
+        public double AngleCont { set; }
+        public double SizeBase { set; }
+        public double SizeCont { set; }
+        public double SizeXBase { set; }
+        public double SizeXCont { set; }
+        public double SizeYBase { set; }
+        public double SizeYCont { set; }
+        public bool Dra { set; }
+        public bool Hit { set; }
+        
+        public Difs();
+        public Difs(Difs other);
+        
+        public void Add(Dif dif);
+        public void Insert(int index, Dif dif);
+        public void Remove(Dif dif);
+        public void RemoveAt(int index);
+        
+        public IEnumerable<Par> EnumAllPar();
+        public IEnumerable<Pars> EnumAllPars();
+        
+        public void Draw(Are are);
+        public void Draws(Are are);
+        public void Draw(AreM areM);
+        public void Draws(AreM areM);
+        
+        public void Inter(int count);
+        
+        public void SetJoints();
+        public void JoinP();
+        public void JoinPA();
+        public void JoinPall();
+        public void JoinPAall();
+        public void JoinP(Pars pars);
+        public void JoinPA(Pars pars);
+        
+        public Par CurJoinRoot { get; }
+        public IEnumerable<Par> EnumJoinRoot { get; }
+        
+        public List<string> GetHitTags(ref Color hitColor);
+        public List<Par> GetHitPars(ref Color hitColor);
+        public bool IsHit(ref Color hitColor);
+        
+        public void ReverseX();
+        public void ReverseY();
+        public void SetDefault();
+        public void Dispose();
+        
+        public Dictionary<Pars, Joints> pj;
+        public Dictionary<Pars, Par> pr;
+    }
+}
+
+------------------------------ 9.5 Enc.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public enum EncClass
+    {
+        DESCSP, RC2CSP, TDESCSP, RM, ACSP, AM
+    }
+    
+    public static class Enc
+    {
+        public static byte[] Encrypt(this byte[] data, EncClass algorithm, string password);
+        public static byte[] Decrypt(this byte[] data, EncClass algorithm, string password);
+        public static void EncryptStreaming(this Stream input, int bufferSize, EncClass algorithm, string password, Stream output);
+        public static void DecryptStreaming(this Stream input, int bufferSize, EncClass algorithm, string password, Stream output);
+    }
+}
+
+------------------------------ 9.6 Com.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Com
+    {
+        public static byte[] GZip(this byte[] data);
+        public static byte[] UnGZip(this byte[] data);
+        public static byte[] Deflate(this byte[] data);
+        public static byte[] UnDeflate(this byte[] data);
+        public static void GZipStreaming(this Stream input, int bufferSize, Stream output);
+        public static void DeflateStreaming(this Stream input, int bufferSize, Stream output);
+        public static void UnGZipStreaming(this Stream input, int bufferSize, Stream output);
+        public static void UnDeflateStreaming(this Stream input, int bufferSize, Stream output);
+    }
+}
+
+================================================================================
+ЧАСТЬ 10: УТИЛИТЫ
+================================================================================
+
+------------------------------ 10.1 Oth.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Oth
+    {
+        public static void InvokeL(this Control control, Action action);
+        
+        public static double GetDiagonalLength(this double width, double height);
+        public static double GetDiagonalLengthSquared(this double width, double height);
+        public static double GetPriDisDiaLen();
+        
+        public static Color Reverse(this Color color);
+        public static Color Reverse(ref Color color);
+        public static void GetRandomColor(out Color color);
+        public static Color GetInter(this Color a, Color b);
+        public static Color FuncHSV(this Color color, Func<Hsv, Hsv> func);
+        public static Vector2D GetRandomVector();
+        
+        public static LinearGradientBrush GetLGB(double unit, Vector2D[] minMax, Color c1, Color c2);
+        
+        public static void GetMiX_MaX(this Par par, out Vector2D[] minMax);
+        public static void GetMiY_MaY(this Par par, out Vector2D[] minMax);
+        public static void GetMiXMiY_MaXMaY(this Par par, out Vector2D[] minMax);
+        public static void GetMaX_MiX(this Par par, out Vector2D[] minMax);
+        public static void GetMaY_MiY(this Par par, out Vector2D[] minMax);
+        public static void GetMaXMaY_MiXMiY(this Par par, out Vector2D[] minMax);
+        public static void GetMiXMaY_MaXMiY(this Par par, out Vector2D[] minMax);
+        public static void GetMaXMiY_MiXMaY(this Par par, out Vector2D[] minMax);
+        
+        public static void SaveEx<T>(this T obj, string path);
+        public static T LoadEx<T>(this string path);
+        public static T LoadEx<T>(this byte[] data);
+        
+        public static BitmapData GetBitmapDataR(this Bitmap bmp);
+        public static BitmapData GetBitmapDataW(this Bitmap bmp);
+        public static BitmapData GetBitmapDataRW(this Bitmap bmp);
+        
+        public static int Dice(this int n);
+        public static bool Lot(this double probability);
+        public static int GetRandomIndex(params double[] weights);
+        
+        public static Encoding GetEncoding(this byte[] data);
+        
+        public static string Join(this IEnumerable<string> strings, string separator);
+        public static string[] Split(this string str, string separator);
+    }
+}
+
+------------------------------ 10.2 XS.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class XS : Random
+    {
+        protected uint x, y, z, w;
+        
+        public XS(uint seed);
+        public XS();
+        public XS(uint[] seedArray);
+        
+        public void Initialize(uint seed);
+        public void Initialize(uint[] seedArray);
+        
+        public uint NextUint();
+        public uint NextUint(uint max);
+        public uint NextUint(uint min, uint max);
+        public uint NextUintM(uint max);
+        public uint NextUintM(uint min, uint max);
+        
+        public override int Next();
+        public override int Next(int max);
+        public override int Next(int min, int max);
+        public int NextM(int max);
+        public int NextM(int min, int max);
+        
+        public override void NextBytes(byte[] buffer);
+        public override double NextDouble();
+        public double NextDouble(double max);
+        public double NextDouble(double min, double max);
+        
+        public bool NextBool();
+        public int NextSign();
+        
+        public double NextNorCos(double mu = 0, double sigma = 1);
+        public double NextNorSin(double mu = 0, double sigma = 1);
+        public double[] NextNorPair(double mu = 0, double sigma = 1);
+    }
+    
+    public static class OthN
+    {
+        public static XS XS = new XS();
+    }
+}
+
+------------------------------ 10.3 HSV.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public struct Hsv
+    {
+        public int H;
+        public int S;
+        public int V;
+        
+        public Hsv(Color color);
+        public Hsv(int hue, int sat, int val);
+        
+        public Color GetColor();
+        public Color GetColor(int alpha);
+    }
+    
+    public static class HSV
+    {
+        public static void ToHSV(int r, int g, int b, out int h, out int s, out int v);
+        public static void ToRGB(int h, int s, int v, out int r, out int g, out int b);
+        
+        public static Hsv ToHSV(this Color color);
+        public static Color ToRGB(this Hsv hsv);
+    }
+}
+
+------------------------------ 10.4 Con.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Con
+    {
+        public static Vector2D ToVector2D(this Point point);
+        public static Point ToPoint(this Vector2D vector);
+        public static Point ToPoint(ref Vector2D vector);
+        
+        public static Vector2D ToVector2D(this PointF point);
+        public static PointF ToPointF(this Vector2D vector);
+        public static PointF ToPointF(ref Vector2D vector);
+        
+        public static Vector2D ToVector2D(this Size size);
+        public static Size ToSize(this Vector2D vector);
+        public static Size ToSize(ref Vector2D vector);
+        
+        public static Vector2D ToVector2D(this SizeF size);
+        public static SizeF ToSizeF(this Vector2D vector);
+        public static SizeF ToSizeF(ref Vector2D vector);
+    }
+}
+
+------------------------------ 10.5 Esc.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Esc
+    {
+        public const string Alert = "\a";
+        public const string BackSpace = "\b";
+        public const string FormFeed = "\f";
+        public const string NewLine = "\n";
+        public const string CarriageReturn = "\r";
+        public const string HorizontalTab = "\t";
+        public const string VerticalTab = "\v";
+        public const string BackSlash = "\\";
+        public const string Null = "\0";
+        public const string CRLF = "\r\n";
+        
+        public static string ToEscString(this string str);
+        public static string RemoveEscString(this string str);
+        public static string OctalConstant(this string n);
+        public static string HexadecimalConstant(this string n);
+    }
+}
+
+------------------------------ 10.6 Text.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Text
+    {
+        public static void ToText(this string content, string path, Encoding encoding);
+        public static string FromText(this string path, Encoding encoding);
+        public static string FromText(this string path);
+        
+        public static void ToWriteLast(this string path, Encoding encoding, string content);
+        public static void ToWriteFirst(this string path, Encoding encoding, string content);
+        
+        public static string FromRead(this string path, Encoding encoding, int startLine, int lineCount);
+        public static string[] ReadLines(this string path, Encoding encoding);
+        public static string[] ReadLines(this string path);
+    }
+}
+
+================================================================================
+ЧАСТЬ 11: РЕДАКТОР ТЕКСТА
+================================================================================
+
+------------------------------ 11.1 TextLine.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public partial class TextLine : Form
+    {
+        public RichTextBoxEx richTextBoxCustom1;
+        
+        protected SaveFileDialog saveFileDialog1;
+        protected StatusStrip statusStrip1;
+        protected ContextMenuStrip contextMenuStrip1;
+        protected MenuStrip menuStrip1;
+        protected FindDialog findDlg;
+        
+        protected HashSet<string> Extensions = new HashSet<string> { "txt", "rtf", "cs", "xml", "json", "html", "js" };
+        protected bool dirtyFlag;
+        protected bool ddlFlag;
+        protected string editFilePath = "";
+        
+        public TextLine();
+        
+        protected void Save();
+        protected void NewSave();
+        protected void OverwriteSave();
+        
+        protected void menuNewSave_Click(object sender, EventArgs e);
+        protected void menuOverwriteSave_Click(object sender, EventArgs e);
+        protected void menuFindReplace_Click(object sender, EventArgs e);
+        protected void menuTurn_Click(object sender, EventArgs e);
+        protected void menuFont_Click(object sender, EventArgs e);
+        
+        protected void cmenuTop_Click(object sender, EventArgs e);
+        protected void cmenuBottom_Click(object sender, EventArgs e);
+        protected void cmenuUndo_Click(object sender, EventArgs e);
+        protected void cmenuRedo_Click(object sender, EventArgs e);
+        protected void cmenuTrim_Click(object sender, EventArgs e);
+        protected void cmenuCopy_Click(object sender, EventArgs e);
+        protected void cmenuPaste_Click(object sender, EventArgs e);
+        protected void cmenuDelete_Click(object sender, EventArgs e);
+        protected void cmenuAllSelect_Click(object sender, EventArgs e);
+        
+        protected void richTextBoxCustom1_DragEnter(object sender, DragEventArgs e);
+        protected void richTextBoxCustom1_DragDrop(object sender, DragEventArgs e);
+        protected void richTextBoxCustom1_CursorPositionChanged(object sender, EventArgs e);
+        protected void richTextBoxCustom1_SelectionChanged(object sender, EventArgs e);
+        protected void richTextBoxCustom1_TextChanged(object sender, EventArgs e);
+    }
+}
+
+------------------------------ 11.2 FindDialog.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public partial class FindDialog : Form
+    {
+        protected RichTextBoxEx rtb;
+        protected int StartPoint;
+        protected int FCount;
+        protected int RCount;
+        protected int origin;
+        protected bool cancel;
+        
+        protected TextBox FindTextBox;
+        protected TextBox ReplaceTextBox;
+        protected RadioButton topPosRadio;
+        protected RadioButton currentPosRadio;
+        
+        public FindDialog(RichTextBoxEx richTextBox);
+        public void ResetFindPosition();
+    }
+}
+
+------------------------------ 11.3 RichTextBoxEx.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class RichTextBoxEx : RichTextBox
+    {
+        public event EventHandler CursorPositionChanged;
+        
+        public int CurrentLine => GetLineFromCharIndex(SelectionStart);
+        public int CurrentColumn => SelectionStart - GetFirstCharIndexOfCurrentLine();
+        
+        protected override void OnSelectionChanged(EventArgs e);
+        protected virtual void OnCursorPositionChanged(EventArgs e);
+    }
+}
+
+================================================================================
+ЧАСТЬ 12: ОТЛАДКА
+================================================================================
+
+------------------------------ 12.1 MyC.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class MyC
+    {
+        public static TextLine tl;
+        
+        public static void Setting();
+        public static void Setting(Action backgroundAction);
+        
+        public static void ToConsole(this object obj);
+        public static void Close();
+        
+        public static bool TopMost { get; set; }
+        public static Point Location { get; set; }
+        public static Size Size { get; set; }
+        public static Rectangle Bounds { get; set; }
+        public static string Text { get; set; }
+        
+        public static void DriveConfirmation();
+        public static void EndStopper();
+        
+        public static void StopDrawing();
+        public static void DrawingResume();
+        
+        public const int WM_SETREDRAW = 11;
+    }
+}
+
+------------------------------ 12.2 Deb.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class Deb
+    {
+        public static string ToStrings<T>(this T obj);
+        public static string Fairing(this string str);
+        public static string ToCRLF(this string src);
+        public static void TryCatchThrow(this Action action);
+    }
+}
+
+================================================================================
+ЧАСТЬ 13: ВСПОМОГАТЕЛЬНЫЕ КЛАССЫ
+================================================================================
+
+------------------------------ 13.1 OrderedDictionary.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    [Serializable]
+    public class OrderedDictionary<TKey, TValue>
+    {
+        protected List<TKey> keys;
+        protected Dictionary<TKey, TValue> values;
+        
+        public int Count => keys.Count;
+        public IEnumerable<TKey> Keys => keys;
+        public IEnumerable<TValue> Values { get; }
+        
+        public TValue this[TKey key] { get; set; }
+        public TValue this[int index] { get; set; }
+        
+        public OrderedDictionary();
+        public OrderedDictionary(int capacity);
+        
+        public int IndexOf(TKey key);
+        public int LastIndexOf(TKey key);
+        
+        public void Add(TKey key, TValue value);
+        public void Insert(int index, TKey key, TValue value);
+        public void Remove(TKey key);
+        public void Reverse();
+        public void Reverse(int index, int count);
+        
+        public bool ContainsKey(TKey key);
+        public bool ContainsValue(TValue value);
+    }
+}
+
+------------------------------ 13.2 ConstProp.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class ConstProp
+    {
+        protected int c = -1;
+        
+        public bool GetFlag(double proportion);
+        public void Reset();
+    }
+}
+
+------------------------------ 13.3 ConV.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class ConV
+    {
+        public double Speed = 1.0;
+        
+        public ConV();
+        public ConV(double speed);
+        
+        public double GetValue(FPS fps);
+        public void GetValue(FPS fps, out double value);
+    }
+}
+
+------------------------------ 13.4 V2n.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public static class V2n
+    {
+        public static int[] Value2ns = { 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 
+                                         8192, 16384, 32768, 65536, 131072, 262144, 524288, 
+                                         1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 
+                                         67108864, 134217728, 268435456, 536870912, 1073741824 };
+        
+        public static int SettledMinValue2n(this double value);
+    }
+}
+
+------------------------------ 13.5 SoundPlayer.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public class SoundPlayer
+    {
+        public MediaPlayer mp = new MediaPlayer();
+        public bool Loop { get; set; }
+        
+        public SoundPlayer(string path);
+        public SoundPlayer(string path, bool loop);
+        
+        public void Play();
+        public void Stop();
+        public void Pause();
+        public void Close();
+    }
+    
+    public class SoundPlayer2
+    {
+        protected Audio mp = new Audio();
+        protected string path;
+        protected Stream stream;
+        
+        public SoundPlayer2(string path);
+        public SoundPlayer2(Stream stream);
+        
+        public void Play(AudioPlayMode mode);
+        public void Stop();
+    }
+    
+    public enum AudioPlayMode
+    {
+        WaitToComplete,
+        Background,
+        BackgroundLoop
+    }
+}
+
+================================================================================
+ЧАСТЬ 14: ГЛАВНОЕ ОКНО
+================================================================================
+
+------------------------------ 14.1 UI.cs ------------------------------
+
+namespace _2DGAMELIB
+{
+    public partial class UI : Form
+    {
+        protected WPFImage wpfImage1;
+        protected Med med;
+        protected Point position = Point.Empty;
+        protected string configPath = Directory.GetCurrentDirectory() + "\\Config.ini";
+        protected bool bigWindow;
+        
+        public UI(Med med);
+        
+        protected void UI_Load(object sender, EventArgs e);
+        protected void UI_FormClosing(object sender, FormClosingEventArgs e);
+        protected void UI_Move(object sender, EventArgs e);
+        protected void UI_Resize(object sender, EventArgs e);
+    }
+}
+
+================================================================================
+ЧАСТЬ 15: КОНФИГУРАЦИЯ
+================================================================================
+
+------------------------------ 15.1 Config.ini ------------------------------
+
+; Файл конфигурации (в корне с EXE)
+
+; Качество рендеринга (0 = пиксельный (NearestNeighbor), 1 = сглаженный (LowQuality))
+AntiAliasing:0
+
+; Большое окно (0 = 1024x768, 1 = 1280x960)
+BigWindow:0
+
+; Быстрый текст (ускоренная анимация печати)
+FastText:0
+
+================================================================================
+КОНЕЦ ДОКУМЕНТАЦИИ
+================================================================================
